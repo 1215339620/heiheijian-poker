@@ -22,7 +22,7 @@ const SIZE_CLASSES: Record<NonNullable<PlayingCardProps['size']>, string> = {
   xs: 'w-9 h-[52px] text-[10px] rounded-md',
   sm: 'w-12 h-[68px] text-xs rounded-lg',
   md: 'w-[58px] h-[84px] sm:w-[74px] sm:h-[106px] text-xs sm:text-sm rounded-xl',
-  landscape: 'w-[68px] h-[98px] sm:w-[76px] sm:h-[110px] text-[16px] sm:text-lg rounded-xl',
+  landscape: 'w-[66px] h-[94px] text-[15px] rounded-xl',
   lg: 'w-[70px] h-[102px] sm:w-[84px] sm:h-[120px] text-base sm:text-lg rounded-xl',
 };
 
@@ -68,7 +68,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
         bgClass,
         selected
           ? size === 'landscape'
-            ? '-translate-y-3 ring-2 ring-amber-400 shadow-xl z-20'
+            ? '-translate-y-2.5 ring-2 ring-amber-400 shadow-xl z-20'
             : '-translate-y-4 sm:-translate-y-5 ring-2 ring-amber-400 shadow-xl z-20'
           : '',
         onClick && !disabled ? 'cursor-pointer hover:-translate-y-1.5 active:scale-95' : 'cursor-default',
@@ -121,9 +121,9 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
         )}
       </div>
 
-      {/* 5/10/K 分牌角标（右下角暖金徽章，不挡左上角花色点数） */}
+      {/* 5/10/K 分牌角标（左下角暖金徽章，位于每张重叠牌左侧永不被遮挡的可视区） */}
       {points > 0 && size !== 'xs' && (
-        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950 font-black text-[9px] leading-none shadow-sm border border-amber-100/70">
+        <span className="absolute bottom-1 left-1 px-1 py-0.5 rounded bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950 font-black text-[8.5px] leading-none shadow-sm border border-amber-100/70">
           {points}分
         </span>
       )}

@@ -421,13 +421,13 @@ export const GameTable: React.FC<GameTableProps> = ({
 
   const myBlackAcesCount = state.myHand.filter(isBlackAce).length + me.revealedBlackAces.length;
 
-  // 底部手牌区与悬浮按钮区的精确固定高度偏移（彻底杜绝任何操作顶起其他玩家）
+  // 底部手牌区与悬浮按钮区的精确固定高度偏移（彻底杜绝任何操作顶起其他玩家，且与选牌上浮/510K标签留足间距）
   const isTwoRowMobile = dualRow && handRows.length > 1;
   const actionButtonsBottom = isCompactLandscape
-    ? 'bottom-[142px]'
+    ? 'bottom-[160px]'
     : isTwoRowMobile
-      ? 'bottom-[218px]'
-      : 'bottom-[168px]';
+      ? 'bottom-[232px]'
+      : 'bottom-[198px]';
   const handTrayBottom = isCompactLandscape ? 'bottom-[34px]' : 'bottom-[44px]';
 
   return (
@@ -569,7 +569,7 @@ export const GameTable: React.FC<GameTableProps> = ({
 
       {/* ===== 固定锚定：顶家（4人局） ===== */}
       {relativeOpponents.top && (
-        <div className="absolute top-1.5 left-1/2 -translate-x-1/2 z-20">
+        <div className={`absolute left-1/2 -translate-x-1/2 z-20 ${isCompactLandscape ? 'top-1' : 'top-1.5'}`}>
           <OpponentChip
             player={relativeOpponents.top}
             isActive={
@@ -577,6 +577,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             }
             chatText={latestChatBySeat.get(relativeOpponents.top.seat)}
             position="top"
+            compact={isCompactLandscape}
           />
         </div>
       )}
@@ -585,7 +586,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       {relativeOpponents.left && (
         <div
           className={`absolute left-2.5 z-20 -translate-y-1/2 ${
-            isCompactLandscape ? 'top-[33%]' : 'top-[34%]'
+            isCompactLandscape ? 'top-[31%]' : 'top-[34%]'
           }`}
         >
           <OpponentChip
@@ -595,6 +596,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             }
             chatText={latestChatBySeat.get(relativeOpponents.left.seat)}
             position="left"
+            compact={isCompactLandscape}
           />
         </div>
       )}
@@ -603,7 +605,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       {relativeOpponents.right && (
         <div
           className={`absolute right-2.5 z-20 -translate-y-1/2 ${
-            isCompactLandscape ? 'top-[33%]' : 'top-[34%]'
+            isCompactLandscape ? 'top-[31%]' : 'top-[34%]'
           }`}
         >
           <OpponentChip
@@ -613,6 +615,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             }
             chatText={latestChatBySeat.get(relativeOpponents.right.seat)}
             position="right"
+            compact={isCompactLandscape}
           />
         </div>
       )}
@@ -622,17 +625,17 @@ export const GameTable: React.FC<GameTableProps> = ({
         className={`absolute left-1/2 -translate-x-1/2 z-10 flex flex-col items-center pointer-events-none ${
           isCompactLandscape
             ? relativeOpponents.top
-              ? 'top-[52px]'
-              : 'top-[24px]'
+              ? 'top-[44px]'
+              : 'top-[18px]'
             : 'top-[13%] sm:top-[15%]'
         }`}
       >
-        {/* 分池金胶囊 + 尾墩拦截提醒 */}
-        <div className="flex items-center justify-center gap-1.5 flex-wrap">
+        {/* 分池金胶囊 + 尾墩拦截/系统公告（同行并排，不额外增高挤占下方按钮空间） */}
+        <div className="flex items-center justify-center gap-1.5 flex-nowrap max-w-[460px] sm:max-w-[560px]">
           <div
-            className={`inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[11px] sm:text-xs font-extrabold border shadow transition-all ${
+            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-extrabold border shadow shrink-0 transition-all ${
               state.tablePointPot > 0
-                ? 'bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950 border-amber-100 shadow-amber-500/30 scale-105'
+                ? 'bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950 border-amber-100 shadow-amber-500/30'
                 : 'bg-[#061b16]/65 text-amber-200/85 border-amber-400/30'
             }`}
           >
@@ -640,39 +643,30 @@ export const GameTable: React.FC<GameTableProps> = ({
             本轮分池 {state.tablePointPot}分
           </div>
 
-          {state.isFinalTrickIntercept && (
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/90 text-white border border-rose-200 animate-pulse shadow">
+          {state.isFinalTrickIntercept ? (
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/90 text-white border border-rose-200 animate-pulse shadow shrink-0">
               尾墩拦截：压住则此分作废！
             </span>
-          )}
+          ) : state.announcement ? (
+            <span
+              key={state.announcement.id}
+              className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-[#061b16]/72 border border-emerald-400/25 text-emerald-100/95 truncate max-w-[230px] sm:max-w-[340px] animate-float-in"
+            >
+              {state.announcement.text}
+            </span>
+          ) : state.discardedThrees.length > 0 && !state.currentTrickCombo ? (
+            <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#061b16]/60 border border-emerald-400/20 text-emerald-200/80 truncate max-w-[230px] sm:max-w-[340px]">
+              亮3:{' '}
+              {state.discardedThrees
+                .map((d) => `${d.playerName}(${d.cards.map(cardShortLabel).join('')})`)
+                .join(' ')}
+            </span>
+          ) : null}
         </div>
-
-        {/* 亮3弃牌 / 系统公告轻量浮标 */}
-        {!state.isFinalTrickIntercept &&
-          (state.announcement || state.discardedThrees.length > 0) && (
-            <div className="mt-1 flex items-center justify-center gap-1.5 flex-wrap max-w-[360px] sm:max-w-[520px]">
-              {state.announcement && (
-                <span
-                  key={state.announcement.id}
-                  className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-[#061b16]/70 border border-emerald-400/25 text-emerald-100/95 truncate max-w-full animate-float-in"
-                >
-                  {state.announcement.text}
-                </span>
-              )}
-              {state.discardedThrees.length > 0 && !state.currentTrickCombo && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#061b16]/60 border border-emerald-400/20 text-emerald-200/80">
-                  亮3:{' '}
-                  {state.discardedThrees
-                    .map((d) => `${d.playerName}(${d.cards.map(cardShortLabel).join('')})`)
-                    .join(' ')}
-                </span>
-              )}
-            </div>
-          )}
 
         {/* 当前桌面最大牌 */}
         {state.currentTrickCombo ? (
-          <div className="mt-1.5 flex flex-col items-center animate-float-in">
+          <div className={`${isCompactLandscape ? 'mt-1' : 'mt-2'} flex flex-col items-center animate-float-in`}>
             <div className="flex items-center justify-center -space-x-2.5 sm:-space-x-2">
               {state.currentTrickCombo.cards.map((card) => (
                 <PlayingCard
@@ -682,7 +676,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                 />
               ))}
             </div>
-            <div className="mt-1 flex items-center gap-1.5">
+            <div className="mt-0.5 flex items-center gap-1.5">
               <span
                 className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold shadow ${
                   state.currentTrickCombo.bombTier >= 5
@@ -716,7 +710,11 @@ export const GameTable: React.FC<GameTableProps> = ({
           className={`absolute left-1/2 -translate-x-1/2 z-30 flex flex-col items-center ${actionButtonsBottom}`}
         >
           {/* 悬浮选中牌型提示 / 插牌指引 / 我的语聊气泡 */}
-          <div className="absolute -top-7 left-1/2 -translate-x-1/2 flex items-center gap-1.5 whitespace-nowrap">
+          <div
+            className={`absolute ${
+              isCompactLandscape ? '-top-6' : '-top-7'
+            } left-1/2 -translate-x-1/2 flex items-center gap-1.5 whitespace-nowrap`}
+          >
             {latestChatBySeat.get(state.mySeat) && (
               <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-900 text-[11px] font-bold shadow animate-float-in">
                 💬 {latestChatBySeat.get(state.mySeat)}
@@ -816,7 +814,11 @@ export const GameTable: React.FC<GameTableProps> = ({
         className={`absolute inset-x-0 z-20 ${handTrayBottom} overflow-x-auto overflow-y-visible`}
       >
         {displayedHand.length > 0 ? (
-          <div className="flex flex-col items-center gap-1.5 pt-6 pb-1 px-3 min-w-fit">
+          <div
+            className={`flex flex-col items-center gap-1.5 ${
+              isCompactLandscape ? 'pt-5 pb-0.5 px-2' : 'pt-6 pb-1 px-3'
+            } min-w-fit`}
+          >
             {handRows.map((rowSegments, rowIdx) => {
               const rowFirstIndex = rowSegments[0]?.startIndex ?? 0;
               const lastSeg = rowSegments[rowSegments.length - 1];
@@ -824,7 +826,9 @@ export const GameTable: React.FC<GameTableProps> = ({
                 ? lastSeg.startIndex + lastSeg.cards.length
                 : displayedHand.length;
               const cardSize = isCompactLandscape
-                ? 'landscape'
+                ? insertMode
+                  ? 'sm'
+                  : 'landscape'
                 : isTwoRowMobile
                   ? 'md'
                   : 'lg';
@@ -873,7 +877,11 @@ export const GameTable: React.FC<GameTableProps> = ({
                       >
                         {/* 绝对悬浮分组标签：完全不占用纵向文档流，切换 510K 绝不把牌或对手顶高！ */}
                         {group && (
-                          <div className="absolute -top-5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 z-30 whitespace-nowrap">
+                          <div
+                            className={`absolute ${
+                              isCompactLandscape ? '-top-[18px]' : '-top-5'
+                            } left-1/2 -translate-x-1/2 flex items-center gap-0.5 z-30 whitespace-nowrap`}
+                          >
                             <button
                               type="button"
                               onClick={() => handleSelectGroup(group)}
@@ -1112,11 +1120,11 @@ const InsertSlotButton: React.FC<{ onClick: () => void; label?: string }> = ({
   <button
     type="button"
     onClick={onClick}
-    className="self-center mx-0.5 px-1.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-black text-[11px] leading-none shadow-md shadow-amber-500/30 flex flex-col items-center justify-center gap-0.5 shrink-0 transition cursor-pointer z-30"
+    className="self-center mx-0.5 px-1 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-black text-[10px] leading-none shadow-md shadow-amber-500/30 flex flex-col items-center justify-center gap-0.5 shrink-0 transition cursor-pointer z-30"
     title="点此将选中牌插入这个位置"
   >
     <span>▼</span>
-    {label && <span className="text-[9px]">{label}</span>}
+    {label && <span className="text-[8px]">{label}</span>}
   </button>
 );
 
@@ -1126,6 +1134,7 @@ interface OpponentChipProps {
   isActive: boolean;
   chatText?: string;
   position: 'top' | 'left' | 'right';
+  compact?: boolean;
 }
 
 const OpponentChip: React.FC<OpponentChipProps> = ({
@@ -1133,6 +1142,7 @@ const OpponentChip: React.FC<OpponentChipProps> = ({
   isActive,
   chatText,
   position,
+  compact = false,
 }) => {
   const teamBadge =
     player.publicTeam === 'BLACK_ACE'
@@ -1143,21 +1153,27 @@ const OpponentChip: React.FC<OpponentChipProps> = ({
 
   const avatar = (
     <div
-      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full p-0.5 shrink-0 ${
+      className={`${compact ? 'w-7 h-7' : 'w-9 h-9 sm:w-10 sm:h-10'} rounded-full p-0.5 shrink-0 ${
         isActive
           ? 'bg-gradient-to-b from-amber-200 to-amber-500 animate-turn-glow'
           : 'bg-gradient-to-b from-emerald-200/75 to-emerald-600/60'
       }`}
     >
       <div className="w-full h-full rounded-full bg-[#0b2e26] flex items-center justify-center text-emerald-100">
-        {player.isAI ? <Bot className="w-4 h-4 text-cyan-300" /> : <User className="w-4 h-4 text-amber-200" />}
+        {player.isAI ? (
+          <Bot className={compact ? 'w-3.5 h-3.5 text-cyan-300' : 'w-4 h-4 text-cyan-300'} />
+        ) : (
+          <User className={compact ? 'w-3.5 h-3.5 text-amber-200' : 'w-4 h-4 text-amber-200'} />
+        )}
       </div>
     </div>
   );
 
   const cardCounter = (
     <div
-      className="w-6 h-8 rounded-md bg-gradient-to-b from-emerald-500 to-emerald-800 border border-amber-200/60 shadow flex items-center justify-center text-[11px] font-black text-white shrink-0"
+      className={`${
+        compact ? 'w-5 h-7 text-[10px]' : 'w-6 h-8 text-[11px]'
+      } rounded-md bg-gradient-to-b from-emerald-500 to-emerald-800 border border-amber-200/60 shadow flex items-center justify-center font-black text-white shrink-0`}
       title={`剩余 ${player.cardCount} 张`}
     >
       {player.cardCount}
@@ -1235,7 +1251,7 @@ const OpponentChip: React.FC<OpponentChipProps> = ({
 
       {/* 玩家半透明胶囊主体 */}
       <div
-        className={`flex items-center gap-2 px-2 py-1 rounded-full bg-[#061c17]/80 border backdrop-blur-sm shadow-lg ${
+        className={`flex items-center ${compact ? 'gap-1.5 px-1.5 py-0.5' : 'gap-2 px-2 py-1'} rounded-full bg-[#061c17]/80 border backdrop-blur-sm shadow-lg ${
           isActive ? 'border-amber-300/80' : 'border-emerald-400/25'
         } ${position === 'right' ? 'flex-row-reverse' : 'flex-row'}`}
       >
