@@ -11,6 +11,8 @@ interface LandscapeContextValue {
   forceLandscape: boolean;
   /** 切换手机自动横屏/竖屏 */
   toggleForceLandscape: () => void;
+  /** 临时暂停旋转（例如在 CSS 旋转横屏下需要弹系统键盘手打中文昵称时） */
+  setSuspendRotation: (suspend: boolean) => void;
   /** 请求浏览器原生全屏 + 横屏锁定（Android Chrome 支持） */
   requestNativeLandscape: () => Promise<void>;
   /** 当前有效逻辑舞台宽度（px） */
@@ -25,6 +27,7 @@ const LandscapeContext = createContext<LandscapeContextValue>({
   isRotatedLandscape: false,
   forceLandscape: true,
   toggleForceLandscape: () => {},
+  setSuspendRotation: () => {},
   requestNativeLandscape: async () => {},
   stageWidth: 1024,
   stageHeight: 768,
@@ -60,6 +63,7 @@ function readViewport() {
 export const LandscapeShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [vp, setVp] = useState(readViewport);
   const [forceLandscape, setForceLandscape] = useState(true);
+  const [suspendRotation, setSuspendRotation] = useState(false);
 
   useEffect(() => {
     const update = () => setVp(readViewport());
@@ -75,7 +79,8 @@ export const LandscapeShell: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // 判断是否为手机端（短边 <= 560px）
   const isMobile = Math.min(vp.w, vp.h) <= 560;
-  const isRotatedLandscape = isMobile && forceLandscape && vp.isPhysicalPortrait && vp.h >= vp.w;
+  const isRotatedLandscape =
+    isMobile && forceLandscape && !suspendRotation && vp.isPhysicalPortrait && vp.h >= vp.w;
   const isCompactLandscape = isRotatedLandscape || (vp.w > vp.h && vp.h <= 560);
 
   const stageWidth = isRotatedLandscape ? vp.h : vp.w;
@@ -109,6 +114,7 @@ export const LandscapeShell: React.FC<{ children: React.ReactNode }> = ({ childr
       isRotatedLandscape,
       forceLandscape,
       toggleForceLandscape,
+      setSuspendRotation,
       requestNativeLandscape,
       stageWidth,
       stageHeight,
