@@ -48,6 +48,7 @@ describe('HeiHeiJianRoom 多人状态机与 AI 完整对局模拟', () => {
           currentTrickCombo: room.currentTrickCombo,
           currentTrickLeaderSeat: room.currentTrickLeaderSeat,
           tablePointPot: room.tablePointPot,
+          isFinalTrickIntercept: room.pendingFinishWinningTeam !== null,
           players: room.players.map((pl) => ({
             seat: pl.seat,
             cardCount: pl.hand.length,
@@ -119,6 +120,7 @@ describe('HeiHeiJianRoom 多人状态机与 AI 完整对局模拟', () => {
           currentTrickCombo: room.currentTrickCombo,
           currentTrickLeaderSeat: room.currentTrickLeaderSeat,
           tablePointPot: room.tablePointPot,
+          isFinalTrickIntercept: room.pendingFinishWinningTeam !== null,
           players: room.players.map((pl) => ({
             seat: pl.seat,
             cardCount: pl.hand.length,
@@ -171,5 +173,108 @@ describe('HeiHeiJianRoom 多人状态机与 AI 完整对局模拟', () => {
     room.removeHumanPlayer('h1');
     expect(room.findPlayerById('h1')?.isHost).toBe(false);
     expect(room.findPlayerById('h2')?.isHost).toBe(true);
+  });
+
+  it('尾墩拦截规则：最后一张红桃5出完时需停留，对手压住则双方均不得分（作废），对手全过则归赢家', () => {
+    // 场景 1：赢家最后一张打 ♥5，对手用 ♥K 压住 -> 双方均不得分，15分全部计入作废分
+    const room1 = new HeiHeiJianRoom('400001', 'p0', '玩家0', {
+      maxPlayers: 4,
+      firstPlayerMode: 'CUSTOM',
+      customFirstSeat: 0,
+    });
+    room1.addHumanPlayer('p1', '玩家1');
+    room1.addHumanPlayer('p2', '玩家2');
+    room1.addHumanPlayer('p3', '玩家3');
+    expect(room1.startRound(createDeterministicRng(777)).ok).toBe(true);
+
+    // 构造精确残局：0、2 为黑尖队（2已走完，0只剩 ♥5）；1、3 为平民队（1 有 ♥K 和 ♦4，3 有 ♣4）
+    // 历史已抓分：黑尖队 45 分，平民队 40 分，剩余 15 分正好在 ♥5(5) + ♥K(10)
+    const [p0, p1, p2, p3] = room1.players;
+    p0.secretTeam = 'BLACK_ACE';
+    p2.secretTeam = 'BLACK_ACE';
+    p1.secretTeam = 'ORDINARY';
+    p3.secretTeam = 'ORDINARY';
+    p0.roundPoints = 25;
+    p2.roundPoints = 20;
+    p1.roundPoints = 25;
+    p3.roundPoints = 15;
+    p2.hand = [];
+    p2.finishOrder = 1;
+    room1.finishOrderSeats = [2];
+    p0.hand = [{ id: 'H-5', suit: 'hearts', rank: 5 }];
+    p1.hand = [
+      { id: 'H-13', suit: 'hearts', rank: 13 },
+      { id: 'D-4', suit: 'diamonds', rank: 4 },
+    ];
+    p3.hand = [{ id: 'C-4', suit: 'clubs', rank: 4 }];
+    room1.currentTurnSeat = 0;
+    room1.currentTrickCombo = null;
+    room1.currentTrickLeaderSeat = null;
+    room1.tablePointPot = 0;
+
+    // 0 号位打出最后一张 ♥5 -> 不应立刻结算，必须停留在尾墩拦截阶段
+    const playH5 = room1.playCards(0, ['H-5']);
+    expect(playH5.ok).toBe(true);
+    if (playH5.ok) expect(playH5.roundEnded).toBe(false);
+    expect(room1.phase).toBe('PLAYING');
+    expect(room1.pendingFinishWinningTeam).toBe('BLACK_ACE');
+    expect(room1.currentTurnSeat).toBe(1);
+
+    // 1 号位用 ♥K 压住 ♥5 -> 立刻结束，且这 5 分（及 ♥K 的 10 分）不计入黑尖队也不计入平民队！
+    const intercept = room1.playCards(1, ['H-13']);
+    expect(intercept.ok).toBe(true);
+    if (intercept.ok) expect(intercept.roundEnded).toBe(true);
+    expect(room1.phase).toBe('ROUND_END');
+    expect(room1.settlement!.winningTeam).toBe('BLACK_ACE');
+    expect(room1.settlement!.blackAceCapturedPoints).toBe(45);
+    expect(room1.settlement!.ordinaryCapturedPoints).toBe(40);
+    expect(room1.settlement!.interceptedVoidPoints).toBe(15);
+    expect(room1.settlement!.voidedPoints).toBe(15);
+    expect(
+      room1.settlement!.blackAceCapturedPoints +
+        room1.settlement!.ordinaryCapturedPoints +
+        room1.settlement!.voidedPoints
+    ).toBe(100);
+
+    // 场景 2：同样残局，但如果 1 和 3 都选择「过」（压不住），则 5 分归黑尖队（45 + 5 = 50）
+    const room2 = new HeiHeiJianRoom('400002', 'p0', '玩家0', {
+      maxPlayers: 4,
+      firstPlayerMode: 'CUSTOM',
+      customFirstSeat: 0,
+    });
+    room2.addHumanPlayer('p1', '玩家1');
+    room2.addHumanPlayer('p2', '玩家2');
+    room2.addHumanPlayer('p3', '玩家3');
+    expect(room2.startRound(createDeterministicRng(888)).ok).toBe(true);
+    const [q0, q1, q2, q3] = room2.players;
+    q0.secretTeam = 'BLACK_ACE';
+    q2.secretTeam = 'BLACK_ACE';
+    q1.secretTeam = 'ORDINARY';
+    q3.secretTeam = 'ORDINARY';
+    q0.roundPoints = 25;
+    q2.roundPoints = 20;
+    q1.roundPoints = 25;
+    q3.roundPoints = 15;
+    q2.hand = [];
+    q2.finishOrder = 1;
+    room2.finishOrderSeats = [2];
+    q0.hand = [{ id: 'H-5', suit: 'hearts', rank: 5 }];
+    q1.hand = [{ id: 'H-13', suit: 'hearts', rank: 13 }];
+    q3.hand = [{ id: 'C-4', suit: 'clubs', rank: 4 }];
+    room2.currentTurnSeat = 0;
+    room2.currentTrickCombo = null;
+    room2.currentTrickLeaderSeat = null;
+    room2.tablePointPot = 0;
+
+    expect(room2.playCards(0, ['H-5']).ok).toBe(true);
+    expect(room2.phase).toBe('PLAYING');
+    expect(room2.pass(1).ok).toBe(true);
+    expect(room2.phase).toBe('PLAYING');
+    expect(room2.pass(3).ok).toBe(true);
+    expect(room2.phase).toBe('ROUND_END');
+    expect(room2.settlement!.blackAceCapturedPoints).toBe(50);
+    expect(room2.settlement!.ordinaryCapturedPoints).toBe(40);
+    expect(room2.settlement!.interceptedVoidPoints).toBe(0);
+    expect(room2.settlement!.voidedPoints).toBe(10); // q1 手里剩的 ♥K 作废
   });
 });

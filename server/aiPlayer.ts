@@ -16,6 +16,8 @@ export interface AIDecisionContext {
   currentTrickCombo: EvaluatedCombo | null;
   currentTrickLeaderSeat: number | null;
   tablePointPot: number;
+  /** 是否处于赢家已走完、对手压住即可让本轮桌面分作废的尾墩阶段 */
+  isFinalTrickIntercept?: boolean;
   players: Array<{
     seat: number;
     cardCount: number;
@@ -28,9 +30,22 @@ export interface AIDecisionContext {
  * 严格遵守暗阵营信息边界：只看自己的手牌与桌面上已公开的信息，绝不偷看未亮明身份。
  */
 export function chooseAIMove(ctx: AIDecisionContext): string[] | null {
-  const { myHand, currentTrickCombo, currentTrickLeaderSeat, tablePointPot, players, mySecretTeam } = ctx;
+  const {
+    myHand,
+    currentTrickCombo,
+    currentTrickLeaderSeat,
+    tablePointPot,
+    isFinalTrickIntercept,
+    players,
+    mySecretTeam,
+  } = ctx;
   const legalPlays = findLegalPlays(myHand, currentTrickCombo);
   if (legalPlays.length === 0) return null;
+
+  // 尾墩拦截阶段：对方已经全员走完且本轮桌上有分，只要能压住就果断出牌拦截（让这笔分作废，不给赢家）
+  if (isFinalTrickIntercept && tablePointPot > 0) {
+    return legalPlays[0].cards.map((c) => c.id);
+  }
 
   // 若有一手牌可以直接出完，立刻出！
   const finishingPlay = legalPlays.find((p) => p.cards.length === myHand.length);

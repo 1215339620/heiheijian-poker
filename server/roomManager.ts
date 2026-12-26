@@ -321,6 +321,7 @@ export class RoomManager {
         currentTrickCombo: room.currentTrickCombo,
         currentTrickLeaderSeat: room.currentTrickLeaderSeat,
         tablePointPot: room.tablePointPot,
+        isFinalTrickIntercept: room.pendingFinishWinningTeam !== null,
         players: room.players.map((p) => ({
           seat: p.seat,
           cardCount: p.hand.length,

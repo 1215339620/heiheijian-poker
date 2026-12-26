@@ -92,7 +92,14 @@ export const SettlementModal: React.FC<SettlementModalProps> = ({
               </div>
             </div>
             <div className={`${isCompactLandscape ? 'p-1.5 rounded-xl' : 'p-3 rounded-2xl'} bg-black/30 border border-slate-600/40`}>
-              <div className="text-[10px] sm:text-[11px] text-slate-300/80">未走完作废分</div>
+              <div className="text-[10px] sm:text-[11px] text-slate-300/80">
+                作废分
+                {settlement.interceptedVoidPoints > 0 && (
+                  <span className="text-rose-300 ml-1">
+                    (含尾墩被压{settlement.interceptedVoidPoints})
+                  </span>
+                )}
+              </div>
               <div className={`${isCompactLandscape ? 'text-lg' : 'text-2xl'} font-black text-slate-300`}>
                 {settlement.voidedPoints}
               </div>

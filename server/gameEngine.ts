@@ -59,6 +59,10 @@ export class HeiHeiJianRoom {
   currentTrickLeaderSeat: number | null = null;
   passedSeatsSinceLastPlay = new Set<number>();
   tablePointPot = 0;
+  /** 尾墩拦截状态：当某队全员走完且本轮桌上有分时，暂存胜方与最后走完者，等待剩余对手表态 */
+  pendingFinishWinningTeam: Team | null = null;
+  pendingFinishWinnerSeat: number | null = null;
+  interceptedVoidPoints = 0;
   trickHistory: TablePlayEntry[] = [];
   discardedThrees: DiscardedThreeRecord[] = [];
   hiddenThreeBombExists = false;
@@ -294,6 +298,9 @@ export class HeiHeiJianRoom {
     this.currentTrickLeaderSeat = null;
     this.passedSeatsSinceLastPlay.clear();
     this.tablePointPot = 0;
+    this.pendingFinishWinningTeam = null;
+    this.pendingFinishWinnerSeat = null;
+    this.interceptedVoidPoints = 0;
     this.trickHistory = [];
     this.discardedThrees = [];
     this.hiddenThreeBombExists = false;
@@ -480,6 +487,29 @@ export class HeiHeiJianRoom {
     const playedPoints = sumCardPoints(selectedCards);
     this.tablePointPot += playedPoints;
 
+    // ===== 若当前正处于「尾墩拦截阶段」，对手成功压住了赢家的最后一手牌 =====
+    // 规则：因为赢家队伍已经全部走完，这笔分既不计入赢家得分，也不计入压牌对手得分，全部作废并立刻结束结算！
+    if (this.pendingFinishWinningTeam !== null) {
+      player.lastAction = 'PLAY';
+      player.lastPlay = combo;
+      this.trickHistory.push({
+        seat,
+        playerName: player.name,
+        combo,
+        timestamp: Date.now(),
+      });
+      this.currentTrickCombo = combo;
+      this.currentTrickLeaderSeat = seat;
+
+      this.interceptedVoidPoints = this.tablePointPot;
+      this.tablePointPot = 0;
+      const winningTeam = this.pendingFinishWinningTeam;
+      this.pendingFinishWinningTeam = null;
+      this.pendingFinishWinnerSeat = null;
+      this.finishRound(winningTeam);
+      return { ok: true, combo, roundEnded: true };
+    }
+
     this.currentTrickCombo = combo;
     this.currentTrickLeaderSeat = seat;
     this.passedSeatsSinceLastPlay.clear();
@@ -532,11 +562,24 @@ export class HeiHeiJianRoom {
 
       const winnerTeam = this.checkWinningTeam();
       if (winnerTeam) {
-        // 结束瞬间桌面未结分池归打出最后一手牌的赢家
-        if (this.tablePointPot > 0) {
-          player.roundPoints += this.tablePointPot;
-          this.tablePointPot = 0;
+        // 如果本轮桌上有 5/10/K 分（如最后一张是红桃5），且场上还有对手未出完牌：
+        // 暂不立即结算，停留等待剩余对手表态是否能压住（压住则本轮分作废，双方均不得分）
+        const activeOpponents = this.players.filter(
+          (p) => p.hand.length > 0 && p.secretTeam !== winnerTeam
+        );
+        if (this.tablePointPot > 0 && activeOpponents.length > 0) {
+          this.pendingFinishWinningTeam = winnerTeam;
+          this.pendingFinishWinnerSeat = seat;
+          const teamLabel = winnerTeam === 'BLACK_ACE' ? '黑尖队' : '平民队';
+          this.setAnnouncement(
+            `⚡ ${teamLabel}已全员走完！对手若能压住，本轮桌面 ${this.tablePointPot} 分将作废（不计入双方得分）`,
+            'gold'
+          );
+          this.currentTurnSeat = this.getNextActiveSeat(seat);
+          return { ok: true, combo, roundEnded: false };
         }
+
+        // 本轮桌面无分，直接结束结算
         this.finishRound(winnerTeam);
         return { ok: true, combo, roundEnded: true };
       } else {
@@ -595,6 +638,15 @@ export class HeiHeiJianRoom {
       for (const p of this.players) {
         p.lastAction = null;
         p.lastPlay = null;
+      }
+
+      // 若处于尾墩拦截阶段且所有剩余对手都过牌（无人压住），赢家保住该轮分数并立刻结算！
+      if (this.pendingFinishWinningTeam !== null) {
+        const winningTeam = this.pendingFinishWinningTeam;
+        this.pendingFinishWinningTeam = null;
+        this.pendingFinishWinnerSeat = null;
+        this.finishRound(winningTeam);
+        return { ok: true, trickCleared: true };
       }
 
       // 若牌权持有者还在局中，由他继续领出；若他已出完手牌，顺时针下一位活跃玩家接风领出
@@ -656,7 +708,8 @@ export class HeiHeiJianRoom {
 
     const blackAceCapturedPoints = blackPlayers.reduce((sum, p) => sum + p.roundPoints, 0);
     const ordinaryCapturedPoints = ordinaryPlayers.reduce((sum, p) => sum + p.roundPoints, 0);
-    const voidedPoints = this.players.reduce((sum, p) => sum + sumCardPoints(p.hand), 0);
+    const remainingHandVoidPoints = this.players.reduce((sum, p) => sum + sumCardPoints(p.hand), 0);
+    const voidedPoints = remainingHandVoidPoints + this.interceptedVoidPoints;
 
     const winningTeamCaptured =
       winningTeam === 'BLACK_ACE' ? blackAceCapturedPoints : ordinaryCapturedPoints;
@@ -722,6 +775,7 @@ export class HeiHeiJianRoom {
       blackAceCapturedPoints,
       ordinaryCapturedPoints,
       voidedPoints,
+      interceptedVoidPoints: this.interceptedVoidPoints,
       winningTeamCaptured,
       losingTeamCaptured,
       rawPointDiff,
@@ -787,6 +841,7 @@ export class HeiHeiJianRoom {
       currentTrickCombo: this.currentTrickCombo,
       currentTrickLeaderSeat: this.currentTrickLeaderSeat,
       tablePointPot: this.tablePointPot,
+      isFinalTrickIntercept: this.pendingFinishWinningTeam !== null,
       trickHistory: this.trickHistory.slice(-8),
       discardedThrees: this.discardedThrees,
       hiddenThreeBombExists: this.hiddenThreeBombExists,

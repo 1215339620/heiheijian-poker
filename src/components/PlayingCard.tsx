@@ -11,7 +11,7 @@ import type { Card } from '@shared/types';
 
 interface PlayingCardProps {
   card: Card;
-  size?: 'xs' | 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'landscape' | 'lg';
   selected?: boolean;
   disabled?: boolean;
   onClick?: () => void;
@@ -22,6 +22,7 @@ const SIZE_CLASSES: Record<NonNullable<PlayingCardProps['size']>, string> = {
   xs: 'w-9 h-13 text-[10px] rounded-md',
   sm: 'w-12 h-[68px] text-xs rounded-lg',
   md: 'w-[56px] h-[82px] sm:w-[74px] sm:h-[106px] text-xs sm:text-sm rounded-xl',
+  landscape: 'w-[70px] h-[102px] sm:w-[78px] sm:h-[112px] text-[15px] sm:text-base rounded-xl',
   lg: 'w-[68px] h-[98px] sm:w-[82px] sm:h-[118px] text-sm sm:text-base rounded-xl',
 };
 
@@ -65,7 +66,11 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
         'relative select-none border shadow-md transition-all duration-150 flex flex-col justify-between p-1.5 text-left shrink-0',
         SIZE_CLASSES[size],
         bgClass,
-        selected ? '-translate-y-4 sm:-translate-y-5 ring-2 ring-amber-400 shadow-xl z-20' : '',
+        selected
+          ? size === 'landscape'
+            ? '-translate-y-3 ring-2 ring-amber-400 shadow-xl z-20'
+            : '-translate-y-4 sm:-translate-y-5 ring-2 ring-amber-400 shadow-xl z-20'
+          : '',
         onClick && !disabled ? 'cursor-pointer hover:-translate-y-1.5 active:scale-95' : 'cursor-default',
         disabled ? 'opacity-60' : '',
         className,
@@ -124,7 +129,7 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
       )}
 
       {/* 右下角倒置小标（大尺寸显示） */}
-      {(size === 'md' || size === 'lg') && (
+      {(size === 'md' || size === 'landscape' || size === 'lg') && (
         <div
           className={`leading-none font-bold flex flex-col items-center w-fit self-end rotate-180 opacity-75 text-[0.78em] ${textColor}`}
         >

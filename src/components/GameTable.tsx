@@ -90,7 +90,7 @@ export const GameTable: React.FC<GameTableProps> = ({
   } = useLandscape();
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [sortMode, setSortMode] = useState<HandSortMode>('combo');
+  const [sortMode, setSortMode] = useState<HandSortMode>('rank');
   const [customOrder, setCustomOrder] = useState<string[]>([]);
   const [customGroups, setCustomGroups] = useState<CardGroup[]>([]);
   const [insertMode, setInsertMode] = useState(false);
@@ -154,7 +154,7 @@ export const GameTable: React.FC<GameTableProps> = ({
       setCustomOrder([]);
       setCustomGroups([]);
       setInsertMode(false);
-      setSortMode((prev) => (prev === 'custom' ? 'combo' : prev));
+      setSortMode((prev) => (prev === 'custom' ? 'rank' : prev));
       soundFx.playDeal();
     }
   }, [state.phase, state.roundNumber]);
@@ -644,11 +644,11 @@ export const GameTable: React.FC<GameTableProps> = ({
           {/* 中央出牌 felt 区域 */}
           <div
             className={`flex-1 max-w-xl h-full ${
-              isCompactLandscape ? 'max-h-[145px] rounded-[24px] p-2' : 'max-h-[240px] rounded-[36px] p-3 sm:p-4'
+              isCompactLandscape ? 'max-h-[118px] rounded-[22px] p-1.5' : 'max-h-[240px] rounded-[36px] p-3 sm:p-4'
             } bg-black/20 felt-ring flex flex-col items-center justify-center relative`}
           >
-            {/* 桌面分池徽章 + 横屏浮动公告 */}
-            <div className="absolute top-1.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 max-w-[95%]">
+            {/* 桌面分池徽章 + 尾墩拦截提示 + 横屏浮动公告 */}
+            <div className="absolute top-1 left-1/2 -translate-x-1/2 flex items-center gap-1.5 max-w-[96%]">
               <div
                 className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border shrink-0 transition-all ${
                   state.tablePointPot > 0
@@ -660,7 +660,13 @@ export const GameTable: React.FC<GameTableProps> = ({
                 分池：{state.tablePointPot}分
               </div>
 
-              {isCompactLandscape && state.announcement && (
+              {state.isFinalTrickIntercept && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/85 text-white border border-rose-300 animate-pulse shrink-0">
+                  尾墩拦截：压住则此分作废！
+                </span>
+              )}
+
+              {isCompactLandscape && state.announcement && !state.isFinalTrickIntercept && (
                 <span
                   key={state.announcement.id}
                   className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-black/50 border border-amber-400/35 text-amber-100 truncate max-w-[260px]"
@@ -817,10 +823,10 @@ export const GameTable: React.FC<GameTableProps> = ({
               <div className="flex items-center gap-1 px-1.5 py-1 rounded-xl bg-black/35 border border-emerald-800/50">
                 {(
                   [
-                    ['combo', '510K'],
                     ['rank', '点数'],
+                    ['combo', '510K'],
                     ['suit', '花色'],
-                  ] as Array<['combo' | 'rank' | 'suit', string]>
+                  ] as Array<['rank' | 'combo' | 'suit', string]>
                 ).map(([mode, label]) => (
                   <button
                     key={mode}
@@ -974,10 +980,10 @@ export const GameTable: React.FC<GameTableProps> = ({
               <div className="flex items-center gap-1">
                 {(
                   [
-                    ['combo', '510K'],
                     ['rank', '点数'],
+                    ['combo', '510K'],
                     ['suit', '花色'],
-                  ] as Array<['combo' | 'rank' | 'suit', string]>
+                  ] as Array<['rank' | 'combo' | 'suit', string]>
                 ).map(([mode, label]) => (
                   <button
                     key={mode}
@@ -1074,20 +1080,22 @@ export const GameTable: React.FC<GameTableProps> = ({
                   ? lastSeg.startIndex + lastSeg.cards.length
                   : displayedHand.length;
                 const cardSize = isCompactLandscape
-                  ? displayedHand.length >= 14 && stageWidth < 760
-                    ? 'sm'
-                    : 'md'
+                  ? 'landscape'
                   : dualRow && handRows.length > 1
                     ? 'md'
                     : 'lg';
                 const overlapCls = insertMode
                   ? 'gap-0.5'
                   : isCompactLandscape
-                    ? displayedHand.length >= 15
-                      ? '-space-x-6'
-                      : displayedHand.length >= 12
-                        ? '-space-x-5'
-                        : '-space-x-4'
+                    ? displayedHand.length >= 16
+                      ? stageWidth < 760
+                        ? '-space-x-9'
+                        : '-space-x-8'
+                      : displayedHand.length >= 13
+                        ? '-space-x-7'
+                        : displayedHand.length >= 10
+                          ? '-space-x-6'
+                          : '-space-x-4'
                     : dualRow && handRows.length > 1
                       ? '-space-x-5 sm:-space-x-5'
                       : '-space-x-6 sm:-space-x-7';

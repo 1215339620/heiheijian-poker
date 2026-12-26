@@ -101,6 +101,8 @@ export interface RoundSettlement {
   blackAceCapturedPoints: number;
   ordinaryCapturedPoints: number;
   voidedPoints: number;
+  /** 尾墩被对手压住而作废的桌面分（双方均不得分） */
+  interceptedVoidPoints: number;
   winningTeamCaptured: number;
   losingTeamCaptured: number;
   /** 胜方抓分 - 负方抓分 */
@@ -156,6 +158,8 @@ export interface ClientRoomState {
   currentTrickLeaderSeat: number | null;
   /** 当前这一轮牌桌上累计的 5/10/K 分池 */
   tablePointPot: number;
+  /** 是否正处于「赢家已全员走完、等待对手决定是否压住尾墩分」阶段 */
+  isFinalTrickIntercept: boolean;
   /** 当前轮次出牌记录 */
   trickHistory: TablePlayEntry[];
   /** 开局亮牌弃掉的 3 记录 */
