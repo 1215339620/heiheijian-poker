@@ -1,0 +1,9 @@
+{
+  "name": "黑黑尖（黑黑A）— 贵州特色扑克",
+  "short_name": "黑黑尖",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#061c17",
+  "theme_color": "#061c17"
+}
