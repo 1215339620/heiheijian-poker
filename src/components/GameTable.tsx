@@ -1193,11 +1193,17 @@ const OpponentChip: React.FC<OpponentChipProps> = ({
         </span>
       )}
       {player.lastAction === 'PLAY' && player.lastPlay && (
-        <div className="flex -space-x-3.5 opacity-95">
-          {player.lastPlay.cards.map((c) => (
-            <PlayingCard key={c.id} card={c} size="xs" />
-          ))}
-        </div>
+        compact && position === 'top' ? (
+          <span className="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-100 text-[10px] font-bold shadow whitespace-nowrap">
+            {player.lastPlay.cards.map(cardShortLabel).join(' ')}
+          </span>
+        ) : (
+          <div className="flex -space-x-3.5 opacity-95">
+            {player.lastPlay.cards.map((c) => (
+              <PlayingCard key={c.id} card={c} size="xs" />
+            ))}
+          </div>
+        )
       )}
       {player.finishOrder && (
         <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black shadow">
