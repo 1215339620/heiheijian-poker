@@ -864,40 +864,44 @@ export const GameTable: React.FC<GameTableProps> = ({
               </div>
             )}
 
-            {/* 中/右：出牌主控制按钮 */}
+            {/* 中/右：出牌主控制按钮（加大触控热区，手机大拇指极易点中） */}
             {state.phase === 'PLAYING' && me.cardCount > 0 && (
-              <div className="flex items-center gap-1.5 mx-auto sm:mx-0">
+              <div className="flex items-center gap-2 mx-auto sm:mx-0">
                 <button
                   onClick={onPass}
                   disabled={!isMyTurn || !state.currentTrickCombo}
                   className={`${
-                    isCompactLandscape ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-xs sm:text-sm'
-                  } rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-35 border border-slate-600 text-slate-100 font-bold transition cursor-pointer`}
+                    isCompactLandscape
+                      ? 'min-w-[74px] px-5 py-2.5 text-sm'
+                      : 'min-w-[92px] px-6 py-2.5 text-sm sm:text-base'
+                  } rounded-xl bg-slate-700/95 hover:bg-slate-600 active:scale-95 disabled:opacity-35 border border-slate-400/70 text-white font-extrabold shadow transition cursor-pointer`}
                 >
-                  过
+                  过 / 不要
                 </button>
 
                 <button
                   onClick={handleHint}
                   disabled={!isMyTurn || legalHints.length === 0}
                   className={`${
-                    isCompactLandscape ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2 text-xs sm:text-sm'
-                  } rounded-xl bg-emerald-700/80 hover:bg-emerald-600 disabled:opacity-35 border border-emerald-400/40 text-white font-bold flex items-center gap-1 transition cursor-pointer`}
+                    isCompactLandscape
+                      ? 'min-w-[66px] px-3.5 py-2.5 text-sm'
+                      : 'min-w-[78px] px-4 py-2.5 text-sm sm:text-base'
+                  } rounded-xl bg-emerald-700/90 hover:bg-emerald-600 active:scale-95 disabled:opacity-35 border border-emerald-400/50 text-white font-extrabold flex items-center justify-center gap-1 shadow transition cursor-pointer`}
                 >
-                  <Lightbulb className="w-3.5 h-3.5 text-amber-300" />
-                  提示
+                  <Lightbulb className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span>提示</span>
                   {isMyTurn && legalHints.length > 0 && (
-                    <span className="text-[10px] opacity-80">({legalHints.length})</span>
+                    <span className="text-[11px] opacity-85">({legalHints.length})</span>
                   )}
                 </button>
 
                 {selectedIds.length > 0 && (
                   <button
                     onClick={() => setSelectedIds([])}
-                    className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-100 transition cursor-pointer"
+                    className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-emerald-100 transition cursor-pointer"
                     title="清空选牌"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
+                    <RotateCcw className="w-4 h-4" />
                   </button>
                 )}
 
@@ -905,10 +909,12 @@ export const GameTable: React.FC<GameTableProps> = ({
                   onClick={handlePlay}
                   disabled={!canPlaySelected}
                   className={`${
-                    isCompactLandscape ? 'px-4 py-1.5 text-xs' : 'px-6 py-2 text-xs sm:text-sm'
-                  } rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:brightness-105 disabled:opacity-35 text-slate-950 font-black flex items-center gap-1 shadow-lg shadow-amber-500/25 transition cursor-pointer`}
+                    isCompactLandscape
+                      ? 'min-w-[82px] px-5 py-2.5 text-sm'
+                      : 'min-w-[96px] px-6 py-2.5 text-sm sm:text-base'
+                  } rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:brightness-105 active:scale-95 disabled:opacity-35 text-slate-950 font-black flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/25 transition cursor-pointer`}
                 >
-                  <Send className="w-3.5 h-3.5" /> 出牌
+                  <Send className="w-4 h-4 shrink-0" /> 出牌
                 </button>
               </div>
             )}

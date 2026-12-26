@@ -15,7 +15,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({ open, onClose }) => {
         <div className="flex items-center justify-between px-4 py-2.5 sm:px-5 sm:py-4 border-b border-amber-500/20 bg-black/25 shrink-0">
           <div>
             <h2 className="text-base sm:text-xl font-bold text-amber-300">
-              贵州「黑黑尖（黑黑A）」规则速查
+              紫云-黑黑A · 规则速查
             </h2>
             <p className="text-[11px] sm:text-xs text-emerald-200/70 mt-0.5">
               暗阵营找队友 · 跟花色压牌 · 七级炸弹 · 5/10/K抓分抵消

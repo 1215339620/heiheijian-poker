@@ -147,14 +147,14 @@ export const Lobby: React.FC<LobbyProps> = ({
         <div className={isCompactLandscape ? 'col-span-5 text-left pr-2' : 'text-center mb-6'}>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-[11px] font-semibold mb-2">
             <Sparkles className="w-3 h-3" />
-            贵州特色扑克 · 实时联机
+            实时联机扑克
           </div>
           <h1
             className={`${
               isCompactLandscape ? 'text-2xl' : 'text-3xl sm:text-4xl'
             } font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-300 to-amber-500`}
           >
-            黑黑尖 <span className="text-lg font-bold text-amber-200/80">♠A ♣A</span>
+            紫云-黑黑A
           </h1>
           <p className="text-xs text-emerald-200/75 mt-1.5 leading-relaxed">
             暗阵营找队友 · 跟花色压牌 · 纯色510K · 双黑尖压一切

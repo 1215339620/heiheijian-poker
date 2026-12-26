@@ -339,7 +339,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
                 >
                   <Play className="w-4 h-4 fill-current" />
                   {isFull
-                    ? '发牌！开始黑黑尖'
+                    ? '发牌！开始游戏'
                     : `差 ${state.settings.maxPlayers - state.players.length} 人（点左上方+AI）`}
                 </button>
               ) : (
@@ -611,7 +611,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
                 >
                   <Play className="w-5 h-5 fill-current" />
                   {isFull
-                    ? '发牌！开始黑黑尖'
+                    ? '发牌！开始游戏'
                     : `还差 ${state.settings.maxPlayers - state.players.length} 人（可邀好友或点击“添加 AI”）`}
                 </button>
               ) : (

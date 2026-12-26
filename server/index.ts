@@ -77,7 +77,7 @@ wss.on('close', () => {
 
 server.listen(PORT, '0.0.0.0', () => {
   const ips = getLanIps();
-  console.log(`\n🎴 贵州「黑黑尖（黑黑A）」联机服务端已启动`);
+  console.log(`\n🎴 紫云-黑黑A 联机服务端已启动`);
   console.log(`   监听端口: ${PORT} (${IS_PROD ? 'production' : 'development'})`);
   console.log(`   本地地址: http://localhost:${PORT}`);
   if (ips.length > 0 && !process.env.RENDER) {
