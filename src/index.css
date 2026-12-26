@@ -11,27 +11,84 @@
   }
 }
 
+/* 深墨绿丝绒牌桌背景（融合欢乐斗地主通透丝绸质感） */
 .felt-table {
-  background:
-    radial-gradient(ellipse at 50% 42%, #134e3e 0%, #0b3329 52%, #061c17 100%);
+  background-color: #071e18;
+  background-image:
+    radial-gradient(ellipse at 50% 42%, rgba(28, 114, 90, 0.52) 0%, rgba(12, 62, 48, 0.78) 50%, rgba(5, 24, 19, 0.98) 100%),
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 2px,
+      transparent 2px,
+      transparent 6px
+    );
 }
 
 .felt-ring {
   box-shadow:
-    inset 0 0 80px rgba(0, 0, 0, 0.45),
+    inset 0 0 60px rgba(0, 0, 0, 0.45),
     0 0 0 1px rgba(212, 175, 55, 0.22);
 }
 
 .black-ace-glow {
   box-shadow:
     0 0 0 2px #f59e0b,
-    0 6px 20px rgba(245, 158, 11, 0.35);
+    0 6px 18px rgba(245, 158, 11, 0.38);
+}
+
+/* 欢乐斗地主风立体光泽胶囊按钮 */
+.btn-gloss-slate {
+  background: linear-gradient(180deg, #8ba0b8 0%, #5a708c 48%, #475c78 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
+    0 4px 10px rgba(8, 18, 38, 0.45);
+  border: 1px solid rgba(191, 219, 254, 0.45);
+}
+
+.btn-gloss-green {
+  background: linear-gradient(180deg, #62db6e 0%, #2eb849 52%, #1f9638 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.5),
+    0 4px 12px rgba(12, 74, 34, 0.48);
+  border: 1px solid rgba(167, 243, 208, 0.5);
+}
+
+.btn-gloss-gold {
+  background: linear-gradient(180deg, #ffd454 0%, #f5a623 52%, #df8209 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.6),
+    0 4px 14px rgba(180, 96, 8, 0.5);
+  border: 1px solid rgba(254, 240, 138, 0.65);
+}
+
+.btn-gloss-blue {
+  background: linear-gradient(180deg, #67c3ff 0%, #2b8ef2 52%, #196ed1 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
+    0 4px 12px rgba(12, 54, 118, 0.5);
+  border: 1px solid rgba(186, 230, 253, 0.55);
+}
+
+/* 结算页暖米金磨砂横幅（左右柔光渐隐） */
+.settlement-ribbon {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 248, 224, 0.08) 0%,
+    rgba(255, 249, 232, 0.94) 8%,
+    rgba(255, 250, 236, 0.96) 50%,
+    rgba(255, 249, 232, 0.94) 92%,
+    rgba(255, 248, 224, 0.08) 100%
+  );
+  border-top: 2px solid rgba(252, 211, 77, 0.75);
+  border-bottom: 2px solid rgba(252, 211, 77, 0.75);
+  box-shadow: 0 14px 40px rgba(6, 18, 42, 0.55);
 }
 
 @keyframes floatIn {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.96);
+    transform: translateY(6px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -40,20 +97,20 @@
 }
 
 .animate-float-in {
-  animation: floatIn 0.22s ease-out both;
+  animation: floatIn 0.2s ease-out both;
 }
 
 @keyframes pulseGold {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55);
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.65);
   }
   50% {
-    box-shadow: 0 0 0 10px rgba(251, 191, 36, 0);
+    box-shadow: 0 0 0 8px rgba(251, 191, 36, 0);
   }
 }
 
 .animate-turn-glow {
-  animation: pulseGold 1.8s infinite;
+  animation: pulseGold 1.6s infinite;
 }
 
 @keyframes bombShake {

@@ -1,8 +1,7 @@
 import React from 'react';
-import { Crown, Flame, RotateCw, Scale, Trophy } from 'lucide-react';
+import { Crown, Flame, RotateCw, Scale, Trophy, User } from 'lucide-react';
 import type { RoundSettlement } from '@shared/types';
 import { useLandscape } from './LandscapeShell';
-import { PlayingCard } from './PlayingCard';
 
 interface SettlementModalProps {
   settlement: RoundSettlement;
@@ -20,217 +19,196 @@ export const SettlementModal: React.FC<SettlementModalProps> = ({
   onLeaveRoom,
 }) => {
   const { isCompactLandscape } = useLandscape();
-  const winningLabel = settlement.winningTeam === 'BLACK_ACE' ? '黑尖队（♠A ♣A）' : '平民队';
+  const meResult = settlement.playerResults.find((r) => r.seat === mySeat);
+  const myTeamWon = meResult?.team === settlement.winningTeam;
+  const winningLabel = settlement.winningTeam === 'BLACK_ACE' ? '黑尖队' : '平民队';
   const nextStarter = settlement.playerResults.find((r) => r.seat === settlement.nextFirstSeat);
 
-  return (
-    <div className="absolute inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5">
-      <div
-        className={`w-full ${
-          isCompactLandscape ? 'max-w-3xl rounded-2xl' : 'max-w-2xl rounded-2xl sm:rounded-3xl'
-        } bg-[#0a2620] border border-amber-400/40 shadow-2xl overflow-hidden max-h-[96%] flex flex-col animate-float-in`}
-      >
-        {/* 头部结果横幅 */}
-        <div
-          className={`${
-            isCompactLandscape ? 'px-4 py-2' : 'px-6 py-5'
-          } border-b border-amber-500/20 text-center shrink-0 ${
-            settlement.wasOffset
-              ? 'bg-gradient-to-b from-slate-800/80 to-transparent'
-              : 'bg-gradient-to-b from-amber-500/20 to-transparent'
-          }`}
-        >
-          {!isCompactLandscape && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/35 border border-amber-400/30 text-amber-200 text-xs font-semibold mb-2">
-              第 {settlement.roundNumber} 局结算 ·{' '}
-              {settlement.isSoloBlackAce ? '独打局（双黑尖1人独占）' : '团队暗战局'}
-            </div>
-          )}
+  const headline = settlement.wasOffset
+    ? '平局抵消'
+    : myTeamWon
+      ? '胜 利'
+      : '惜 败';
 
+  const subtitle = settlement.wasOffset
+    ? `${winningLabel}先走，但抓分（${settlement.winningTeamCaptured} : ${settlement.losingTeamCaptured}）被抵消 · 净得分 0`
+    : `${winningLabel} 纯获胜 · 净赢 +${settlement.netScoreValue} 分`;
+
+  return (
+    <div className="absolute inset-0 z-50 bg-[#051a14]/84 backdrop-blur-md flex flex-col items-center justify-between py-3 sm:py-6 px-3 overflow-hidden animate-float-in">
+      {/* 顶部金色大标题（欢乐斗地主风） */}
+      <div className="text-center shrink-0">
+        <div className="inline-flex items-center justify-center gap-2">
+          {settlement.wasOffset ? (
+            <Scale className="w-7 h-7 sm:w-9 sm:h-9 text-sky-300 drop-shadow" />
+          ) : (
+            <Trophy
+              className={`w-7 h-7 sm:w-9 sm:h-9 drop-shadow ${
+                myTeamWon ? 'text-amber-300' : 'text-slate-300'
+              }`}
+            />
+          )}
           <h2
             className={`${
-              isCompactLandscape ? 'text-base sm:text-lg' : 'text-2xl sm:text-3xl'
-            } font-black text-white flex items-center justify-center gap-2`}
+              isCompactLandscape ? 'text-3xl' : 'text-4xl sm:text-5xl'
+            } font-black tracking-[0.18em] drop-shadow-[0_4px_12px_rgba(0,0,0,0.55)] ${
+              settlement.wasOffset
+                ? 'text-sky-200'
+                : myTeamWon
+                  ? 'text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 via-amber-300 to-orange-400'
+                  : 'text-slate-200'
+            }`}
           >
-            {settlement.wasOffset ? (
-              <>
-                <Scale className={isCompactLandscape ? 'w-4 h-4 text-sky-300' : 'w-7 h-7 text-sky-300'} />
-                <span>{winningLabel}先走，但分数被抵消！</span>
-              </>
-            ) : (
-              <>
-                <Trophy className={isCompactLandscape ? 'w-4 h-4 text-amber-400' : 'w-7 h-7 text-amber-400'} />
-                <span className="text-amber-300">{winningLabel} 纯获胜！</span>
-              </>
-            )}
+            {headline}
           </h2>
-
-          <p className={`${isCompactLandscape ? 'text-[11px] mt-0.5' : 'text-xs sm:text-sm mt-1.5'} text-emerald-100/80`}>
-            {settlement.wasOffset
-              ? `跑牌胜方抓 ${settlement.winningTeamCaptured} 分 ≤ 负方抓 ${settlement.losingTeamCaptured} 分，抵消净得分 0`
-              : `跑牌胜方抓 ${settlement.winningTeamCaptured} 分 > 负方抓 ${settlement.losingTeamCaptured} 分，净赢 ${settlement.netScoreValue} 分！`}
-          </p>
         </div>
 
-        {/* 核心抓分对比卡片 */}
-        <div
-          className={`overflow-y-auto ${
-            isCompactLandscape ? 'p-2.5 space-y-2' : 'p-5 space-y-4'
-          } flex-1 min-h-0`}
-        >
-          <div className={`grid grid-cols-3 ${isCompactLandscape ? 'gap-2' : 'gap-2.5'} text-center`}>
-            <div className={`${isCompactLandscape ? 'p-1.5 rounded-xl' : 'p-3 rounded-2xl'} bg-amber-500/12 border border-amber-400/35`}>
-              <div className="text-[10px] sm:text-[11px] text-amber-200/80">黑尖队抓分</div>
-              <div className={`${isCompactLandscape ? 'text-lg' : 'text-2xl'} font-black text-amber-300`}>
-                {settlement.blackAceCapturedPoints}
+        <div className="mt-1">
+          <span className="inline-block px-3.5 py-0.5 rounded-full bg-[#061c17]/85 border border-amber-300/50 text-amber-200 text-xs font-bold shadow">
+            第 {settlement.roundNumber} 局 · {subtitle}
+          </span>
+        </div>
+      </div>
+
+      {/* 中部暖米金磨砂横幅面板（还原欢乐斗地主结算横幅） */}
+      <div className="w-full max-w-3xl settlement-ribbon py-2.5 sm:py-4 px-4 sm:px-8 my-1.5 flex-1 min-h-0 flex flex-col justify-center overflow-y-auto">
+        {/* 面板顶部：我的阵营头像 + 三项抓分汇总胶囊 */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-amber-800/15 shrink-0">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 p-0.5 shadow">
+              <div className="w-full h-full rounded-full bg-[#0b2e26] flex items-center justify-center text-amber-200">
+                <User className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
             </div>
-            <div className={`${isCompactLandscape ? 'p-1.5 rounded-xl' : 'p-3 rounded-2xl'} bg-emerald-500/12 border border-emerald-400/35`}>
-              <div className="text-[10px] sm:text-[11px] text-emerald-200/80">平民队抓分</div>
-              <div className={`${isCompactLandscape ? 'text-lg' : 'text-2xl'} font-black text-emerald-300`}>
-                {settlement.ordinaryCapturedPoints}
-              </div>
-            </div>
-            <div className={`${isCompactLandscape ? 'p-1.5 rounded-xl' : 'p-3 rounded-2xl'} bg-black/30 border border-slate-600/40`}>
-              <div className="text-[10px] sm:text-[11px] text-slate-300/80">
-                作废分
-                {settlement.interceptedVoidPoints > 0 && (
-                  <span className="text-rose-300 ml-1">
-                    (含尾墩被压{settlement.interceptedVoidPoints})
-                  </span>
-                )}
-              </div>
-              <div className={`${isCompactLandscape ? 'text-lg' : 'text-2xl'} font-black text-slate-300`}>
-                {settlement.voidedPoints}
-              </div>
-            </div>
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-xs font-black text-white shadow-sm ${
+                meResult?.team === 'BLACK_ACE'
+                  ? 'bg-gradient-to-r from-amber-500 to-orange-500'
+                  : 'bg-gradient-to-r from-emerald-500 to-teal-600'
+              }`}
+            >
+              {meResult?.team === 'BLACK_ACE' ? '♠♣ 黑尖队' : '平民队'}
+            </span>
           </div>
 
-          {/* 玩家明细表（横屏用 2 列网格，一屏全展示无需滚动） */}
-          <div className={isCompactLandscape ? 'grid grid-cols-2 gap-1.5' : 'space-y-2'}>
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-bold text-amber-950">
+            <span className="px-2.5 py-0.5 rounded-full bg-amber-400/25 border border-amber-600/25">
+              黑尖队抓分 {settlement.blackAceCapturedPoints}
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-700/20">
+              平民队抓分 {settlement.ordinaryCapturedPoints}
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-slate-900/10 border border-slate-700/15 text-slate-700">
+              作废分 {settlement.voidedPoints}
+              {settlement.interceptedVoidPoints > 0 && (
+                <span className="text-rose-700 ml-1">
+                  (含尾墩被压{settlement.interceptedVoidPoints})
+                </span>
+              )}
+            </span>
+          </div>
+        </div>
+
+        {/* 4 列清晰战绩表 */}
+        <div className="w-full">
+          <div className="grid grid-cols-12 text-[11px] sm:text-xs font-bold text-amber-900/65 px-3 pb-1">
+            <div className="col-span-4">昵称</div>
+            <div className="col-span-3 text-center">阵营</div>
+            <div className="col-span-2 text-center">本局抓分</div>
+            <div className="col-span-3 text-right">本局得分 / 总分</div>
+          </div>
+
+          <div className="space-y-1">
             {settlement.playerResults.map((r) => {
               const isMe = r.seat === mySeat;
               const isBlack = r.team === 'BLACK_ACE';
               return (
                 <div
                   key={r.seat}
-                  className={`${
-                    isCompactLandscape
-                      ? 'px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2'
-                      : 'p-3 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5'
-                  } border ${
+                  className={`grid grid-cols-12 items-center px-3 ${
+                    isCompactLandscape ? 'py-1' : 'py-1.5 sm:py-2'
+                  } rounded-xl text-xs sm:text-sm ${
                     isMe
-                      ? 'bg-amber-400/10 border-amber-400/50'
-                      : 'bg-black/25 border-emerald-800/60'
+                      ? 'bg-gradient-to-r from-amber-300/65 via-amber-200/75 to-amber-300/65 border border-amber-500/50 shadow-sm font-extrabold text-amber-950'
+                      : 'text-slate-800 border-b border-amber-900/10 last:border-b-0'
                   }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${
-                        isBlack
-                          ? 'bg-amber-400/20 text-amber-200 border border-amber-400/40'
-                          : 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/40'
-                      }`}
-                    >
-                      {isBlack ? '黑尖' : '平民'}
+                  <div className="col-span-4 flex items-center gap-1.5 min-w-0">
+                    {r.finishOrder === 1 && (
+                      <Crown className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    )}
+                    <span className="truncate">{r.name}</span>
+                    {isMe && <span className="text-[10px] text-amber-800 shrink-0">(你)</span>}
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/8 text-slate-600 font-semibold shrink-0 hidden sm:inline">
+                      {r.finishOrder === 1
+                        ? '头游'
+                        : r.finishOrder
+                          ? `第${r.finishOrder}名`
+                          : '未走完'}
                     </span>
-                    <div className="min-w-0">
-                      <div className="font-bold text-white text-xs sm:text-sm flex items-center gap-1 truncate">
-                        <span className="truncate">{r.name}</span>
-                        {isMe && <span className="text-[10px] text-amber-300 shrink-0">(你)</span>}
-                        {r.finishOrder === 1 && (
-                          <span className="inline-flex items-center gap-0.5 text-[9px] px-1 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold shrink-0">
-                            <Crown className="w-2.5 h-2.5" /> 头游
-                          </span>
-                        )}
-                        {r.finishOrder && r.finishOrder > 1 && (
-                          <span className="text-[9px] px-1 rounded bg-white/10 text-emerald-200 shrink-0">
-                            第{r.finishOrder}名
-                          </span>
-                        )}
-                        {!r.finishOrder && (
-                          <span className="text-[9px] px-1 rounded bg-rose-500/20 text-rose-300 shrink-0">
-                            未走完
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[10px] text-emerald-200/70">
-                        抓分 <b className="text-amber-200">{r.capturedPoints}</b>
-                        {r.voidedHandPoints > 0 && (
-                          <span className="ml-1.5 text-slate-400">
-                            (剩{r.voidedHandPoints}分废)
-                          </span>
-                        )}
-                      </div>
-                    </div>
                   </div>
 
-                  {/* 剩余手牌预览（非紧凑模式显示） + 本局/总积分 */}
-                  <div className="flex items-center justify-end gap-2 shrink-0">
-                    {!isCompactLandscape && r.remainingCards.length > 0 && (
-                      <div className="flex -space-x-4 overflow-hidden max-w-[140px]">
-                        {r.remainingCards.slice(0, 5).map((card) => (
-                          <PlayingCard key={card.id} card={card} size="xs" />
-                        ))}
-                        {r.remainingCards.length > 5 && (
-                          <span className="ml-5 self-center text-[10px] text-emerald-300/70">
-                            +{r.remainingCards.length - 5}
-                          </span>
-                        )}
-                      </div>
-                    )}
+                  <div className="col-span-3 text-center font-bold">
+                    <span className={isBlack ? 'text-amber-800' : 'text-emerald-800'}>
+                      {isBlack ? '♠♣ 黑尖队' : '平民队'}
+                    </span>
+                  </div>
 
-                    <div className="text-right shrink-0">
-                      <div
-                        className={`text-sm sm:text-base font-black ${
-                          r.scoreDelta > 0
-                            ? 'text-amber-300'
-                            : r.scoreDelta < 0
-                              ? 'text-rose-400'
-                              : 'text-slate-300'
-                        }`}
-                      >
-                        {r.scoreDelta > 0 ? `+${r.scoreDelta}` : r.scoreDelta}
-                      </div>
-                      <div className="text-[10px] text-emerald-200/70">
-                        总 {r.totalScore > 0 ? `+${r.totalScore}` : r.totalScore}
-                      </div>
-                    </div>
+                  <div className="col-span-2 text-center font-bold text-slate-800">
+                    {r.capturedPoints}分
+                  </div>
+
+                  <div className="col-span-3 text-right flex items-center justify-end gap-2">
+                    <span
+                      className={`font-black text-sm sm:text-base ${
+                        r.scoreDelta > 0
+                          ? 'text-orange-600'
+                          : r.scoreDelta < 0
+                            ? 'text-slate-600'
+                            : 'text-slate-500'
+                      }`}
+                    >
+                      {r.scoreDelta > 0 ? `+${r.scoreDelta}` : r.scoreDelta}
+                    </span>
+                    <span className="text-[10px] text-slate-500 font-semibold">
+                      (总{r.totalScore > 0 ? `+${r.totalScore}` : r.totalScore})
+                    </span>
                   </div>
                 </div>
               );
             })}
           </div>
         </div>
+      </div>
 
-        {/* 底部按钮（永远固定在底栏不滚动丢失） */}
-        <div
-          className={`${
-            isCompactLandscape ? 'px-4 py-2' : 'px-5 py-4'
-          } bg-black/35 border-t border-amber-500/20 flex items-center justify-between gap-3 shrink-0`}
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <button
-              onClick={onLeaveRoom}
-              className="px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/5 hover:bg-white/10 text-emerald-200 text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0"
-            >
-              退出房间
-            </button>
-            <span className="text-[11px] text-emerald-200/80 hidden sm:flex items-center gap-1 truncate">
-              <Flame className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              下局先手：<b className="text-amber-300">{nextStarter?.name}</b>
-            </span>
-          </div>
+      {/* 底部操作区（下局先手 + 欢乐斗地主双光泽胶囊按钮） */}
+      <div className="w-full max-w-3xl flex items-center justify-between sm:justify-center gap-4 relative shrink-0 px-2">
+        <div className="sm:absolute sm:left-2 text-xs text-emerald-100/85 font-semibold flex items-center gap-1">
+          <Flame className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+          <span>
+            下局先手：<b className="text-amber-300">{nextStarter?.name}</b>
+          </span>
+        </div>
+
+        <div className="flex items-center gap-3 sm:gap-5">
+          <button
+            onClick={onLeaveRoom}
+            className="min-w-[110px] sm:min-w-[136px] py-2 sm:py-2.5 px-5 rounded-full btn-gloss-blue text-white font-black text-sm active:scale-95 transition cursor-pointer"
+          >
+            退出房间
+          </button>
 
           {isHost ? (
             <button
               onClick={onNextRound}
-              className="px-6 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:brightness-105 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/20 transition cursor-pointer shrink-0"
+              className="min-w-[120px] sm:min-w-[148px] py-2 sm:py-2.5 px-6 rounded-full btn-gloss-gold text-white font-black text-sm flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
             >
               <RotateCw className="w-4 h-4" /> 再来一局
             </button>
           ) : (
-            <div className="text-xs text-emerald-300/80">等待房主开启下一局...</div>
+            <span className="text-xs text-sky-200/85 font-semibold">
+              等待房主开启下一局...
+            </span>
           )}
         </div>
       </div>

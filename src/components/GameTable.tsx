@@ -1,26 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeftToLine,
-  BookOpen,
+  ArrowLeft,
   Bot,
   Check,
+  Clock,
   Coins,
   Copy,
-  Layers,
+  HelpCircle,
   LayoutGrid,
-  Lightbulb,
-  LogOut,
   Maximize2,
-  MessageSquare,
   Mic,
   MicOff,
-  MoveHorizontal,
   RotateCcw,
   Rows2,
-  Send,
-  Shield,
   Smartphone,
-  Sparkles,
   User,
   Volume2,
   VolumeX,
@@ -95,11 +88,6 @@ export const GameTable: React.FC<GameTableProps> = ({
   const [customGroups, setCustomGroups] = useState<CardGroup[]>([]);
   const [insertMode, setInsertMode] = useState(false);
   const [dualRow, setDualRow] = useState(() => !isCompactLandscape && isMobile);
-
-  // 横竖屏切换时自动适配默认排布（横屏单排大扇面，竖屏双排全览）
-  useEffect(() => {
-    setDualRow(isMobile && !isCompactLandscape);
-  }, [isMobile, isCompactLandscape]);
   const [sfxMuted, setSfxMuted] = useState(false);
   const [voiceMuted, setVoiceMuted] = useState(false);
   const [audioUnlocked, setAudioUnlocked] = useState(() => soundFx.isUnlocked());
@@ -113,6 +101,10 @@ export const GameTable: React.FC<GameTableProps> = ({
   const prevTrickTimestamp = useRef<number>(0);
   const prevRoundNumber = useRef<number>(0);
   const prevIsMyTurn = useRef<boolean>(false);
+
+  useEffect(() => {
+    setDualRow(isMobile && !isCompactLandscape);
+  }, [isMobile, isCompactLandscape]);
 
   const isMyTurn = state.phase === 'PLAYING' && state.currentTurnSeat === state.mySeat;
   const me = state.players.find((p) => p.seat === state.mySeat) ?? state.players[0];
@@ -129,7 +121,6 @@ export const GameTable: React.FC<GameTableProps> = ({
       const { ordered, groups } = sortHandByCombos(state.myHand);
       return { displayedHand: ordered, activeGroups: groups };
     }
-    // custom 手动插牌模式
     const reconciledIds = reconcileCustomOrder(state.myHand, customOrder);
     const byId = new Map(state.myHand.map((c) => [c.id, c]));
     const ordered = reconciledIds.map((id) => byId.get(id)).filter((c): c is Card => Boolean(c));
@@ -147,7 +138,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     [handSegments, displayedHand.length, dualRow]
   );
 
-  // 新开一局时重置自定义顺序与锁组
+  // 新开一局时重置自定义顺序与锁组，默认回到点数排序
   useEffect(() => {
     if (state.phase === 'PLAYING' && state.roundNumber !== prevRoundNumber.current) {
       prevRoundNumber.current = state.roundNumber;
@@ -185,7 +176,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     return soundFx.onUnlockChange((unlocked) => setAudioUnlocked(unlocked));
   }, []);
 
-  // 定时清理超时快捷语聊气泡（6秒后自动消失，无需等待下一次广播）
+  // 定时清理超时快捷语聊气泡
   useEffect(() => {
     if (state.chatBubbles.length === 0) return;
     setNowTs(Date.now());
@@ -223,7 +214,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     }
   }, [state.phase, state.settlement, state.myKnownTeam]);
 
-  // 每次出牌 / 过牌播放对应斗地主风音效 + 语音播报 + 炸弹震屏
+  // 每次出牌 / 过牌播放对应音效 + 普通话报牌 + 炸弹震屏
   useEffect(() => {
     const len = state.trickHistory.length;
     if (len > 0) {
@@ -389,7 +380,7 @@ export const GameTable: React.FC<GameTableProps> = ({
     setSelectedIds([]);
   };
 
-  // 计算相对顺时针座位映射（底部=我，顺时针：左 -> 上 -> 右）
+  // 计算相对顺时针座位（底部=我，顺时针：左 -> 上 -> 右）
   const relativeOpponents = useMemo(() => {
     const n = state.settings.maxPlayers;
     const getByOffset = (offset: number) =>
@@ -430,46 +421,557 @@ export const GameTable: React.FC<GameTableProps> = ({
 
   const myBlackAcesCount = state.myHand.filter(isBlackAce).length + me.revealedBlackAces.length;
 
+  // 底部手牌区与悬浮按钮区的精确固定高度偏移（彻底杜绝任何操作顶起其他玩家）
+  const isTwoRowMobile = dualRow && handRows.length > 1;
+  const actionButtonsBottom = isCompactLandscape
+    ? 'bottom-[142px]'
+    : isTwoRowMobile
+      ? 'bottom-[218px]'
+      : 'bottom-[168px]';
+  const handTrayBottom = isCompactLandscape ? 'bottom-[34px]' : 'bottom-[44px]';
+
   return (
     <div
-      className={`h-full w-full felt-table flex flex-col overflow-hidden select-none relative ${
+      className={`h-full w-full felt-table relative overflow-hidden select-none ${
         bombShake ? 'animate-bomb-shake' : ''
       }`}
     >
-      {/* ===== 顶部信息栏 ===== */}
-      <header
-        className={`${
-          isCompactLandscape ? 'px-2.5 py-1' : 'px-3 sm:px-5 py-2'
-        } bg-black/35 border-b border-amber-500/20 flex items-center justify-between gap-2 z-20 shrink-0`}
-      >
-        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
-          <button
-            onClick={copyRoomCode}
-            className="flex items-center gap-1 px-2 py-0.5 sm:py-1 rounded-lg bg-black/40 border border-amber-500/30 text-[11px] sm:text-xs font-mono text-amber-300 hover:bg-black/60 transition cursor-pointer shrink-0"
-            title="点击复制房间号"
+      {/* ===== 背景竹影暗纹 + 牌桌中央水印（纯粹装饰，零布局占用） ===== */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <svg
+          className="absolute -top-6 -left-6 w-52 h-40 opacity-[0.08] text-emerald-950"
+          viewBox="0 0 200 140"
+          fill="currentColor"
+        >
+          <path d="M10 10 C60 20, 90 50, 125 90 C80 75, 45 50, 10 10 Z" />
+          <path d="M40 0 C90 15, 130 35, 175 65 C120 55, 78 35, 40 0 Z" />
+          <path d="M0 45 C42 52, 75 76, 102 118 C65 104, 30 82, 0 45 Z" />
+        </svg>
+        <svg
+          className="absolute -top-6 -right-6 w-52 h-40 opacity-[0.08] text-emerald-950 scale-x-[-1]"
+          viewBox="0 0 200 140"
+          fill="currentColor"
+        >
+          <path d="M10 10 C60 20, 90 50, 125 90 C80 75, 45 50, 10 10 Z" />
+          <path d="M40 0 C90 15, 130 35, 175 65 C120 55, 78 35, 40 0 Z" />
+        </svg>
+
+        {/* 中央水印 */}
+        <div
+          className={`absolute left-1/2 -translate-x-1/2 -translate-y-1/2 text-center ${
+            isCompactLandscape ? 'top-[36%]' : 'top-[38%]'
+          }`}
+        >
+          <div
+            className={`${
+              isCompactLandscape ? 'text-4xl' : 'text-5xl sm:text-6xl'
+            } font-black tracking-[0.18em] text-[#041813]/45 whitespace-nowrap`}
           >
-            <span>房 {state.roomCode}</span>
-            {copiedCode ? (
-              <Check className="w-3 h-3 text-emerald-400" />
-            ) : (
-              <Copy className="w-3 h-3 opacity-70" />
-            )}
+            紫云·黑黑A
+          </div>
+          <div className="text-[11px] tracking-[0.25em] text-emerald-100/20 font-semibold mt-0.5">
+            第 {state.roundNumber} 局 · ↻ 顺时针
+          </div>
+        </div>
+      </div>
+
+      {/* ===== 顶左悬浮工具（退出 + 房号 + 规则） ===== */}
+      <div className="absolute top-2 left-2.5 z-30 flex items-center gap-1.5">
+        <button
+          onClick={onLeaveRoom}
+          className="w-8 h-8 rounded-full bg-[#061b16]/75 hover:bg-[#061b16]/95 border border-emerald-400/25 text-emerald-100 flex items-center justify-center shadow transition cursor-pointer"
+          title="退出房间"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+
+        <button
+          onClick={copyRoomCode}
+          className="h-8 px-2.5 rounded-full bg-[#061b16]/75 hover:bg-[#061b16]/95 border border-emerald-400/25 text-xs font-mono text-amber-200 flex items-center gap-1.5 shadow transition cursor-pointer"
+          title="点击复制房间号"
+        >
+          <span>房号 {state.roomCode}</span>
+          {copiedCode ? (
+            <Check className="w-3.5 h-3.5 text-emerald-400" />
+          ) : (
+            <Copy className="w-3 h-3 opacity-65" />
+          )}
+        </button>
+
+        <button
+          onClick={onOpenRules}
+          className="w-8 h-8 rounded-full bg-[#061b16]/75 hover:bg-[#061b16]/95 border border-emerald-400/25 text-amber-200 flex items-center justify-center shadow transition cursor-pointer"
+          title="规则速查"
+        >
+          <HelpCircle className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* ===== 顶右悬浮工具（开声 + 音效 + 语音 + 全屏 + 横竖切换） ===== */}
+      <div className="absolute top-2 right-2.5 z-30 flex items-center gap-1.5">
+        {!audioUnlocked && !sfxMuted && (
+          <button
+            onClick={() => {
+              soundFx.unlock();
+              soundFx.playSelect();
+            }}
+            className="h-8 px-2.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[11px] animate-pulse shadow cursor-pointer"
+            title="点击激活手机声音"
+          >
+            🔊开声
           </button>
+        )}
 
-          <span className="text-[11px] sm:text-xs text-emerald-200/80 hidden sm:inline shrink-0">
-            第{state.roundNumber}局 · ↻顺时针
-          </span>
+        <button
+          onClick={toggleSfxMute}
+          className="w-8 h-8 rounded-full bg-[#061b16]/75 hover:bg-[#061b16]/95 border border-emerald-400/25 flex items-center justify-center shadow transition cursor-pointer"
+          title={sfxMuted ? '开启音效' : '关闭音效'}
+        >
+          {sfxMuted ? (
+            <VolumeX className="w-4 h-4 text-rose-300" />
+          ) : (
+            <Volume2 className="w-4 h-4 text-amber-300" />
+          )}
+        </button>
 
-          {/* 自己暗阵营私有徽章 */}
+        <button
+          onClick={toggleVoiceMute}
+          className="w-8 h-8 rounded-full bg-[#061b16]/75 hover:bg-[#061b16]/95 border border-emerald-400/25 flex items-center justify-center shadow transition cursor-pointer"
+          title={voiceMuted ? '开启报牌语音' : '关闭报牌语音'}
+        >
+          {voiceMuted ? (
+            <MicOff className="w-4 h-4 text-rose-300" />
+          ) : (
+            <Mic className="w-4 h-4 text-emerald-300" />
+          )}
+        </button>
+
+        {isMobile && (
+          <>
+            <button
+              onClick={requestNativeLandscape}
+              className="w-8 h-8 rounded-full bg-[#061b16]/75 hover:bg-[#061b16]/95 border border-emerald-400/25 text-emerald-100 flex items-center justify-center shadow transition cursor-pointer"
+              title="全屏横屏"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={toggleForceLandscape}
+              className="h-8 px-2 rounded-full bg-[#061b16]/75 hover:bg-[#061b16]/95 border border-emerald-400/25 text-emerald-100 text-[10px] font-bold flex items-center gap-0.5 shadow transition cursor-pointer"
+              title="切换横屏/竖屏"
+            >
+              <Smartphone className="w-3 h-3" />
+              <span>{forceLandscape ? '竖' : '横'}</span>
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* ===== 固定锚定：顶家（4人局） ===== */}
+      {relativeOpponents.top && (
+        <div className="absolute top-1.5 left-1/2 -translate-x-1/2 z-20">
+          <OpponentChip
+            player={relativeOpponents.top}
+            isActive={
+              state.phase === 'PLAYING' && state.currentTurnSeat === relativeOpponents.top.seat
+            }
+            chatText={latestChatBySeat.get(relativeOpponents.top.seat)}
+            position="top"
+          />
+        </div>
+      )}
+
+      {/* ===== 固定锚定：左家（永不被底部牌顶起） ===== */}
+      {relativeOpponents.left && (
+        <div
+          className={`absolute left-2.5 z-20 -translate-y-1/2 ${
+            isCompactLandscape ? 'top-[33%]' : 'top-[34%]'
+          }`}
+        >
+          <OpponentChip
+            player={relativeOpponents.left}
+            isActive={
+              state.phase === 'PLAYING' && state.currentTurnSeat === relativeOpponents.left.seat
+            }
+            chatText={latestChatBySeat.get(relativeOpponents.left.seat)}
+            position="left"
+          />
+        </div>
+      )}
+
+      {/* ===== 固定锚定：右家（永不被底部牌顶起） ===== */}
+      {relativeOpponents.right && (
+        <div
+          className={`absolute right-2.5 z-20 -translate-y-1/2 ${
+            isCompactLandscape ? 'top-[33%]' : 'top-[34%]'
+          }`}
+        >
+          <OpponentChip
+            player={relativeOpponents.right}
+            isActive={
+              state.phase === 'PLAYING' && state.currentTurnSeat === relativeOpponents.right.seat
+            }
+            chatText={latestChatBySeat.get(relativeOpponents.right.seat)}
+            position="right"
+          />
+        </div>
+      )}
+
+      {/* ===== 固定锚定：中央开阔出牌区 + 分池 + 亮3/公告浮标 ===== */}
+      <div
+        className={`absolute left-1/2 -translate-x-1/2 z-10 flex flex-col items-center pointer-events-none ${
+          isCompactLandscape
+            ? relativeOpponents.top
+              ? 'top-[52px]'
+              : 'top-[24px]'
+            : 'top-[13%] sm:top-[15%]'
+        }`}
+      >
+        {/* 分池金胶囊 + 尾墩拦截提醒 */}
+        <div className="flex items-center justify-center gap-1.5 flex-wrap">
+          <div
+            className={`inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[11px] sm:text-xs font-extrabold border shadow transition-all ${
+              state.tablePointPot > 0
+                ? 'bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950 border-amber-100 shadow-amber-500/30 scale-105'
+                : 'bg-[#061b16]/65 text-amber-200/85 border-amber-400/30'
+            }`}
+          >
+            <Coins className="w-3.5 h-3.5" />
+            本轮分池 {state.tablePointPot}分
+          </div>
+
+          {state.isFinalTrickIntercept && (
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/90 text-white border border-rose-200 animate-pulse shadow">
+              尾墩拦截：压住则此分作废！
+            </span>
+          )}
+        </div>
+
+        {/* 亮3弃牌 / 系统公告轻量浮标 */}
+        {!state.isFinalTrickIntercept &&
+          (state.announcement || state.discardedThrees.length > 0) && (
+            <div className="mt-1 flex items-center justify-center gap-1.5 flex-wrap max-w-[360px] sm:max-w-[520px]">
+              {state.announcement && (
+                <span
+                  key={state.announcement.id}
+                  className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-[#061b16]/70 border border-emerald-400/25 text-emerald-100/95 truncate max-w-full animate-float-in"
+                >
+                  {state.announcement.text}
+                </span>
+              )}
+              {state.discardedThrees.length > 0 && !state.currentTrickCombo && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#061b16]/60 border border-emerald-400/20 text-emerald-200/80">
+                  亮3:{' '}
+                  {state.discardedThrees
+                    .map((d) => `${d.playerName}(${d.cards.map(cardShortLabel).join('')})`)
+                    .join(' ')}
+                </span>
+              )}
+            </div>
+          )}
+
+        {/* 当前桌面最大牌 */}
+        {state.currentTrickCombo ? (
+          <div className="mt-1.5 flex flex-col items-center animate-float-in">
+            <div className="flex items-center justify-center -space-x-2.5 sm:-space-x-2">
+              {state.currentTrickCombo.cards.map((card) => (
+                <PlayingCard
+                  key={card.id}
+                  card={card}
+                  size={isCompactLandscape ? 'sm' : 'md'}
+                />
+              ))}
+            </div>
+            <div className="mt-1 flex items-center gap-1.5">
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold shadow ${
+                  state.currentTrickCombo.bombTier >= 5
+                    ? 'bg-gradient-to-r from-amber-300 to-amber-500 text-slate-950'
+                    : state.currentTrickCombo.bombTier >= 1
+                      ? 'bg-rose-500/90 text-white'
+                      : 'bg-[#061b16]/80 text-amber-200 border border-amber-400/35'
+                }`}
+              >
+                {state.currentTrickCombo.label}
+              </span>
+              <span className="text-[11px] text-emerald-100/85 font-semibold drop-shadow">
+                {state.players.find((p) => p.seat === state.currentTrickLeaderSeat)?.name}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-4 text-xs sm:text-sm font-bold text-emerald-100/70 drop-shadow">
+            {state.phase === 'PLAYING'
+              ? isMyTurn
+                ? '轮到你自由领出！'
+                : `等待 ${state.players.find((p) => p.seat === state.currentTurnSeat)?.name} 领出...`
+              : '本局已结束'}
+          </div>
+        )}
+      </div>
+
+      {/* ===== 固定锚定：悬浮出牌大按钮区（独立绝对层，绝不顶起对手） ===== */}
+      {state.phase === 'PLAYING' && me.cardCount > 0 && (
+        <div
+          className={`absolute left-1/2 -translate-x-1/2 z-30 flex flex-col items-center ${actionButtonsBottom}`}
+        >
+          {/* 悬浮选中牌型提示 / 插牌指引 / 我的语聊气泡 */}
+          <div className="absolute -top-7 left-1/2 -translate-x-1/2 flex items-center gap-1.5 whitespace-nowrap">
+            {latestChatBySeat.get(state.mySeat) && (
+              <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-900 text-[11px] font-bold shadow animate-float-in">
+                💬 {latestChatBySeat.get(state.mySeat)}
+              </span>
+            )}
+            {insertMode && selectedIds.length > 0 ? (
+              <span className="px-3 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold shadow flex items-center gap-1.5">
+                👇 点击手牌间 ▼ 插入这 {selectedIds.length} 张牌
+                <button
+                  type="button"
+                  onClick={() => setInsertMode(false)}
+                  className="px-1.5 py-0.5 rounded bg-slate-950/20 hover:bg-slate-950/35 text-[10px] cursor-pointer"
+                >
+                  取消
+                </button>
+              </span>
+            ) : (
+              selectedCards.length > 0 && (
+                <span
+                  className={`px-3 py-0.5 rounded-full text-[11px] font-bold border shadow ${
+                    !selectedCombo || isInvalidSplitFourThrees
+                      ? 'bg-rose-950/90 border-rose-400/60 text-rose-200'
+                      : canPlaySelected
+                        ? 'bg-emerald-900/90 border-emerald-400 text-emerald-100'
+                        : 'bg-[#061b16]/90 border-amber-400/60 text-amber-200'
+                  }`}
+                >
+                  {!selectedCombo
+                    ? '不合法牌型（无顺子/连对/三带）'
+                    : isInvalidSplitFourThrees
+                      ? '有四个3时不能拆出三个3，请直接出四个3'
+                      : !isMyTurn
+                        ? `已选：${selectedCombo.label}`
+                        : canPlaySelected
+                          ? `✓ ${selectedCombo.label}`
+                          : `✗ ${selectedCombo.label} · 压不过`}
+                </span>
+              )
+            )}
+          </div>
+
+          {/* 三颗欢乐斗地主风光泽大胶囊按钮 */}
+          {isMyTurn && (
+            <div className="flex items-center gap-2.5 sm:gap-3.5 animate-float-in">
+              <button
+                onClick={onPass}
+                disabled={!state.currentTrickCombo}
+                className={`${
+                  isCompactLandscape
+                    ? 'min-w-[88px] h-9 px-4 text-sm'
+                    : 'min-w-[104px] h-10 px-5 text-sm sm:text-base'
+                } rounded-full btn-gloss-slate text-white font-black tracking-wide active:scale-95 disabled:opacity-40 transition cursor-pointer`}
+              >
+                不要 / 过
+              </button>
+
+              <button
+                onClick={handleHint}
+                disabled={legalHints.length === 0}
+                className={`${
+                  isCompactLandscape
+                    ? 'min-w-[78px] h-9 px-4 text-sm'
+                    : 'min-w-[94px] h-10 px-5 text-sm sm:text-base'
+                } rounded-full btn-gloss-green text-white font-black tracking-wide active:scale-95 disabled:opacity-40 transition cursor-pointer`}
+              >
+                提示{legalHints.length > 0 ? `(${legalHints.length})` : ''}
+              </button>
+
+              <button
+                onClick={handlePlay}
+                disabled={!canPlaySelected}
+                className={`${
+                  isCompactLandscape
+                    ? 'min-w-[88px] h-9 px-5 text-sm'
+                    : 'min-w-[104px] h-10 px-6 text-sm sm:text-base'
+                } rounded-full btn-gloss-gold text-white font-black tracking-wide active:scale-95 disabled:opacity-40 transition cursor-pointer drop-shadow`}
+              >
+                出牌
+              </button>
+
+              {selectedIds.length > 0 && (
+                <button
+                  onClick={() => setSelectedIds([])}
+                  className="w-8 h-8 rounded-full bg-[#061b16]/80 hover:bg-[#061b16] border border-emerald-400/30 text-emerald-100 flex items-center justify-center active:scale-95 transition cursor-pointer"
+                  title="重选"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ===== 固定锚定：我的手牌大扇面（切换 510K/点数 基线 0 像素位移！） ===== */}
+      <div
+        className={`absolute inset-x-0 z-20 ${handTrayBottom} overflow-x-auto overflow-y-visible`}
+      >
+        {displayedHand.length > 0 ? (
+          <div className="flex flex-col items-center gap-1.5 pt-6 pb-1 px-3 min-w-fit">
+            {handRows.map((rowSegments, rowIdx) => {
+              const rowFirstIndex = rowSegments[0]?.startIndex ?? 0;
+              const lastSeg = rowSegments[rowSegments.length - 1];
+              const rowEndIndex = lastSeg
+                ? lastSeg.startIndex + lastSeg.cards.length
+                : displayedHand.length;
+              const cardSize = isCompactLandscape
+                ? 'landscape'
+                : isTwoRowMobile
+                  ? 'md'
+                  : 'lg';
+              const overlapCls = insertMode
+                ? 'gap-0.5'
+                : isCompactLandscape
+                  ? displayedHand.length >= 16
+                    ? stageWidth < 760
+                      ? '-space-x-9'
+                      : '-space-x-8'
+                    : displayedHand.length >= 13
+                      ? '-space-x-7'
+                      : displayedHand.length >= 10
+                        ? '-space-x-6'
+                        : '-space-x-4'
+                  : isTwoRowMobile
+                    ? '-space-x-5'
+                    : '-space-x-6 sm:-space-x-7';
+
+              return (
+                <div
+                  key={rowIdx}
+                  className={`flex items-end justify-center ${
+                    isCompactLandscape
+                      ? 'flex-nowrap gap-x-2 min-w-fit'
+                      : 'flex-wrap gap-y-5 gap-x-2.5 max-w-full'
+                  }`}
+                >
+                  {insertMode && (
+                    <InsertSlotButton
+                      onClick={() => handleInsertAtSlot(rowFirstIndex)}
+                      label="最左"
+                    />
+                  )}
+
+                  {rowSegments.map((seg, segIdx) => {
+                    const group = seg.group;
+                    const groupSelected =
+                      group !== null &&
+                      group.cardIds.every((id) => selectedIds.includes(id));
+
+                    return (
+                      <div
+                        key={group ? group.id : `ungrouped-${rowIdx}-${segIdx}`}
+                        className="relative flex items-end shrink-0"
+                      >
+                        {/* 绝对悬浮分组标签：完全不占用纵向文档流，切换 510K 绝不把牌或对手顶高！ */}
+                        {group && (
+                          <div className="absolute -top-5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 z-30 whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => handleSelectGroup(group)}
+                              className={`px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black shadow transition cursor-pointer ${
+                                groupSelected
+                                  ? 'bg-amber-400 text-slate-950'
+                                  : group.bombTier >= 5
+                                    ? 'bg-gradient-to-r from-amber-400/90 to-amber-500/90 text-slate-950'
+                                    : group.bombTier >= 1
+                                      ? 'bg-amber-500/35 border border-amber-300/60 text-amber-100 backdrop-blur-sm'
+                                      : 'bg-[#061b16]/85 border border-emerald-300/35 text-emerald-100'
+                              }`}
+                              title="点击一键选中/取消整组"
+                            >
+                              {group.label}
+                            </button>
+                            {group.isCustom && (
+                              <button
+                                type="button"
+                                onClick={() => handleDissolveCustomGroup(group.id)}
+                                className="w-4 h-4 rounded-full bg-[#061b16]/90 hover:bg-rose-500 text-emerald-200 hover:text-white flex items-center justify-center transition cursor-pointer"
+                                title="解除此分组"
+                              >
+                                <X className="w-2.5 h-2.5" />
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        <div className={`flex items-end ${overlapCls}`}>
+                          {seg.cards.map((card, cardIdxInSeg) => {
+                            const globalIdx = seg.startIndex + cardIdxInSeg;
+                            return (
+                              <React.Fragment key={card.id}>
+                                <PlayingCard
+                                  card={card}
+                                  size={cardSize}
+                                  selected={selectedIds.includes(card.id)}
+                                  onClick={() => toggleCard(card.id)}
+                                />
+                                {insertMode && globalIdx + 1 < rowEndIndex && (
+                                  <InsertSlotButton
+                                    onClick={() => handleInsertAtSlot(globalIdx + 1)}
+                                  />
+                                )}
+                              </React.Fragment>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {insertMode && (
+                    <InsertSlotButton
+                      onClick={() => handleInsertAtSlot(rowEndIndex)}
+                      label="最右"
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="text-sm text-amber-200 font-extrabold py-8 text-center drop-shadow">
+            🎉 你的手牌已全部出完！等待牌局结算...
+          </div>
+        )}
+      </div>
+
+      {/* ===== 固定锚定：底部超薄欢乐斗地主状态与理牌栏 ===== */}
+      <footer
+        className={`absolute bottom-0 inset-x-0 z-30 ${
+          isCompactLandscape ? 'h-[34px] px-2.5' : 'h-[42px] px-3 sm:px-5'
+        } bg-gradient-to-r from-[#051612]/94 via-[#0a2921]/88 to-[#051612]/94 border-t border-amber-400/25 flex items-center justify-between gap-2`}
+      >
+        {/* 左侧：我的头像（微突出）+ 暗阵营 + 昵称 + 抓分 */}
+        <div className="flex items-center gap-2 min-w-0">
+          <div
+            className={`${
+              isCompactLandscape ? 'w-9 h-9 -mt-2.5' : 'w-11 h-11 -mt-3'
+            } rounded-full bg-gradient-to-b from-amber-200 to-amber-500 p-0.5 shrink-0 shadow-lg ${
+              isMyTurn ? 'animate-turn-glow' : ''
+            }`}
+          >
+            <div className="w-full h-full rounded-full bg-[#0b2e26] flex items-center justify-center text-amber-200 font-black text-xs">
+              我
+            </div>
+          </div>
+
           {state.myKnownTeam && (
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold border shrink-0 ${
+              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${
                 state.myKnownTeam === 'BLACK_ACE'
                   ? 'bg-amber-400/20 border-amber-400/60 text-amber-200'
                   : 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
               }`}
             >
-              <Shield className="w-3 h-3" />
               {state.myKnownTeam === 'BLACK_ACE'
                 ? myBlackAcesCount >= 2
                   ? '双黑尖独打'
@@ -478,349 +980,25 @@ export const GameTable: React.FC<GameTableProps> = ({
             </span>
           )}
 
-          {/* 横屏模式下将亮3弃牌紧凑放在顶栏中间，节省纵向空间 */}
-          {isCompactLandscape && state.discardedThrees.length > 0 && (
-            <span className="text-[10px] text-emerald-200/75 truncate hidden md:inline">
-              亮3:{' '}
-              {state.discardedThrees
-                .map((d) => `${d.playerName}(${d.cards.map(cardShortLabel).join('')})`)
-                .join(' ')}
-            </span>
-          )}
+          <span className="text-xs font-bold text-white truncate max-w-[78px] sm:max-w-[110px]">
+            {me.name}
+          </span>
+
+          <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-300 shrink-0">
+            <Coins className="w-3.5 h-3.5" />
+            抓分 {me.roundPoints}
+          </span>
+
+          <span className="hidden md:inline text-[11px] text-emerald-200/75 shrink-0">
+            总 {me.totalScore >= 0 ? `+${me.totalScore}` : me.totalScore}
+          </span>
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          {!audioUnlocked && !sfxMuted && (
-            <button
-              onClick={() => {
-                soundFx.unlock();
-                soundFx.playSelect();
-              }}
-              className="px-2 py-0.5 sm:py-1 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-[10px] sm:text-[11px] animate-pulse cursor-pointer"
-              title="手机浏览器需点击激活声音"
-            >
-              🔊开声
-            </button>
-          )}
-          <button
-            onClick={toggleSfxMute}
-            className="flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-emerald-200 text-xs transition cursor-pointer"
-            title={sfxMuted ? '开启牌桌音效' : '关闭牌桌音效'}
-          >
-            {sfxMuted ? (
-              <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-300" />
-            ) : (
-              <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300" />
-            )}
-            <span className="hidden lg:inline">音效</span>
-          </button>
-          <button
-            onClick={toggleVoiceMute}
-            className="flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-emerald-200 text-xs transition cursor-pointer"
-            title={voiceMuted ? '开启出牌语音' : '关闭出牌语音'}
-          >
-            {voiceMuted ? (
-              <MicOff className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-300" />
-            ) : (
-              <Mic className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-300" />
-            )}
-            <span className="hidden lg:inline">语音</span>
-          </button>
-          {isMobile && (
+        {/* 右侧：理牌分段 + 手动插牌 + 聊天 */}
+        <div className="flex items-center gap-1.5 shrink-0 relative">
+          {displayedHand.length > 0 && (
             <>
-              <button
-                onClick={requestNativeLandscape}
-                className="p-1 sm:p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-emerald-200 transition cursor-pointer"
-                title="全屏横屏"
-              >
-                <Maximize2 className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={toggleForceLandscape}
-                className="px-1.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-emerald-200 text-[10px] font-bold flex items-center gap-0.5 transition cursor-pointer"
-                title="切换横屏/竖屏"
-              >
-                <Smartphone className="w-3 h-3" />
-                <span>{forceLandscape ? '竖' : '横'}</span>
-              </button>
-            </>
-          )}
-          <button
-            onClick={onOpenRules}
-            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-200 text-[11px] font-semibold transition cursor-pointer"
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">规则</span>
-          </button>
-          <button
-            onClick={onLeaveRoom}
-            className="p-1 sm:p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 transition cursor-pointer"
-            title="退出房间"
-          >
-            <LogOut className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          </button>
-        </div>
-      </header>
-
-      {/* ===== 开局弃3公示 + 系统公告（非紧凑横屏显示独立行；紧凑横屏改为浮层不占高度） ===== */}
-      {!isCompactLandscape && (
-        <div className="px-3 pt-1.5 flex flex-wrap items-center justify-center gap-2 z-10 shrink-0">
-          {state.discardedThrees.length > 0 && (
-            <div className="px-2.5 py-1 rounded-full bg-black/35 border border-emerald-700/50 text-[11px] text-emerald-200/85 flex items-center gap-1.5 flex-wrap">
-              <span className="text-amber-300 font-semibold">亮3弃牌:</span>
-              {state.discardedThrees.map((d) => (
-                <span key={d.seat} className="inline-flex items-center gap-0.5">
-                  {d.playerName}({d.cards.map(cardShortLabel).join('')})
-                </span>
-              ))}
-            </div>
-          )}
-
-          {state.announcement && (
-            <div
-              key={state.announcement.id}
-              className={`px-3 py-1 rounded-full text-xs font-semibold border animate-float-in ${
-                state.announcement.tone === 'danger'
-                  ? 'bg-amber-500/25 border-amber-400 text-amber-100'
-                  : state.announcement.tone === 'gold'
-                    ? 'bg-amber-400/15 border-amber-400/50 text-amber-200'
-                    : state.announcement.tone === 'success'
-                      ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100'
-                      : 'bg-black/40 border-emerald-700/60 text-emerald-100'
-              }`}
-            >
-              {state.announcement.text}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ===== 主牌桌区域（上 / 左 / 中央出牌区 / 右） ===== */}
-      <main
-        className={`flex-1 min-h-0 flex flex-col justify-between ${
-          isCompactLandscape ? 'px-2 py-1' : 'px-2 sm:px-5 py-2'
-        } relative`}
-      >
-        {/* 顶家（仅4人局显示） */}
-        <div
-          className={`flex justify-center shrink-0 ${
-            isCompactLandscape ? 'min-h-[34px]' : 'min-h-[68px]'
-          }`}
-        >
-          {relativeOpponents.top && (
-            <OpponentPanel
-              player={relativeOpponents.top}
-              isActive={
-                state.phase === 'PLAYING' && state.currentTurnSeat === relativeOpponents.top.seat
-              }
-              chatText={latestChatBySeat.get(relativeOpponents.top.seat)}
-              position="top"
-              compact={isCompactLandscape}
-            />
-          )}
-        </div>
-
-        {/* 中段：左家 + 中央桌面 + 右家 */}
-        <div className="flex-1 min-h-0 flex items-center justify-between gap-2 sm:gap-4 my-0.5">
-          {/* 左家（顺时针下家） */}
-          <div
-            className={`${
-              isCompactLandscape ? 'w-[126px]' : 'w-[110px] sm:w-[175px]'
-            } shrink-0 flex justify-start`}
-          >
-            {relativeOpponents.left && (
-              <OpponentPanel
-                player={relativeOpponents.left}
-                isActive={
-                  state.phase === 'PLAYING' && state.currentTurnSeat === relativeOpponents.left.seat
-                }
-                chatText={latestChatBySeat.get(relativeOpponents.left.seat)}
-                position="left"
-                compact={isCompactLandscape}
-              />
-            )}
-          </div>
-
-          {/* 中央出牌 felt 区域 */}
-          <div
-            className={`flex-1 max-w-xl h-full ${
-              isCompactLandscape ? 'max-h-[118px] rounded-[22px] p-1.5' : 'max-h-[240px] rounded-[36px] p-3 sm:p-4'
-            } bg-black/20 felt-ring flex flex-col items-center justify-center relative`}
-          >
-            {/* 桌面分池徽章 + 尾墩拦截提示 + 横屏浮动公告 */}
-            <div className="absolute top-1 left-1/2 -translate-x-1/2 flex items-center gap-1.5 max-w-[96%]">
-              <div
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border shrink-0 transition-all ${
-                  state.tablePointPot > 0
-                    ? 'bg-amber-400 text-slate-950 border-amber-200 shadow-lg shadow-amber-500/30 scale-105'
-                    : 'bg-black/35 text-emerald-200/70 border-emerald-700/50'
-                }`}
-              >
-                <Coins className="w-3 h-3" />
-                分池：{state.tablePointPot}分
-              </div>
-
-              {state.isFinalTrickIntercept && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/85 text-white border border-rose-300 animate-pulse shrink-0">
-                  尾墩拦截：压住则此分作废！
-                </span>
-              )}
-
-              {isCompactLandscape && state.announcement && !state.isFinalTrickIntercept && (
-                <span
-                  key={state.announcement.id}
-                  className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-black/50 border border-amber-400/35 text-amber-100 truncate max-w-[260px]"
-                >
-                  {state.announcement.text}
-                </span>
-              )}
-            </div>
-
-            {/* 当前桌面上最大牌展示 */}
-            {state.currentTrickCombo ? (
-              <div className={`flex flex-col items-center ${isCompactLandscape ? 'mt-4' : 'mt-5'} animate-float-in`}>
-                <div className="flex items-center justify-center -space-x-3 sm:-space-x-2">
-                  {state.currentTrickCombo.cards.map((card) => (
-                    <PlayingCard
-                      key={card.id}
-                      card={card}
-                      size={isCompactLandscape ? 'sm' : 'md'}
-                    />
-                  ))}
-                </div>
-                <div className={`${isCompactLandscape ? 'mt-1' : 'mt-2.5'} flex items-center gap-1.5`}>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold ${
-                      state.currentTrickCombo.bombTier >= 5
-                        ? 'bg-amber-400 text-slate-950'
-                        : state.currentTrickCombo.bombTier >= 1
-                          ? 'bg-rose-500/80 text-white'
-                          : 'bg-black/45 text-amber-200 border border-amber-500/30'
-                    }`}
-                  >
-                    {state.currentTrickCombo.label}
-                  </span>
-                  <span className="text-[10px] sm:text-xs text-emerald-200/80">
-                    {state.players.find((p) => p.seat === state.currentTrickLeaderSeat)?.name}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="text-center text-emerald-200/55 mt-3">
-                {!isCompactLandscape && <Sparkles className="w-6 h-6 mx-auto mb-1 opacity-50" />}
-                <div className="text-xs sm:text-sm font-semibold">
-                  {state.phase === 'PLAYING'
-                    ? isMyTurn
-                      ? '轮到你自由领出！'
-                      : `等待 ${state.players.find((p) => p.seat === state.currentTurnSeat)?.name} 领出...`
-                    : '本局已结束'}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 右家 */}
-          <div
-            className={`${
-              isCompactLandscape ? 'w-[126px]' : 'w-[110px] sm:w-[175px]'
-            } shrink-0 flex justify-end`}
-          >
-            {relativeOpponents.right && (
-              <OpponentPanel
-                player={relativeOpponents.right}
-                isActive={
-                  state.phase === 'PLAYING' && state.currentTurnSeat === relativeOpponents.right.seat
-                }
-                chatText={latestChatBySeat.get(relativeOpponents.right.seat)}
-                position="right"
-                compact={isCompactLandscape}
-              />
-            )}
-          </div>
-        </div>
-      </main>
-
-      {/* ===== 底部我的操作区与手牌 ===== */}
-      <section
-        className={`bg-gradient-to-t from-black/80 via-black/45 to-transparent ${
-          isCompactLandscape ? 'pt-1 pb-1.5 px-2' : 'pt-2 pb-3 sm:pb-4 px-2 sm:px-5'
-        } shrink-0 z-20`}
-      >
-        {/* 选中牌型实时预览 & 操作/理牌区 */}
-        <div
-          className={`max-w-5xl mx-auto flex flex-col items-center ${
-            isCompactLandscape ? 'gap-1 mb-1' : 'gap-2 mb-2.5'
-          }`}
-        >
-          {/* 选中牌型提示 / 我的语聊气泡 */}
-          {(latestChatBySeat.get(state.mySeat) || selectedCards.length > 0) && (
-            <div className="flex items-center justify-center gap-2 flex-wrap">
-              {latestChatBySeat.get(state.mySeat) && (
-                <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-900 text-[11px] font-bold shadow animate-float-in">
-                  💬 {latestChatBySeat.get(state.mySeat)}
-                </span>
-              )}
-              {selectedCards.length > 0 && (
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                    !selectedCombo || isInvalidSplitFourThrees
-                      ? 'bg-rose-950/80 border-rose-500/50 text-rose-300'
-                      : canPlaySelected
-                        ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100'
-                        : 'bg-amber-950/80 border-amber-500/50 text-amber-300'
-                  }`}
-                >
-                  {!selectedCombo
-                    ? '不合法牌型（无顺子/连对/三带）'
-                    : isInvalidSplitFourThrees
-                      ? '有四个3时不能拆出三个3，请直接出四个3炸弹'
-                      : !isMyTurn
-                        ? `已选：${selectedCombo.label}`
-                        : canPlaySelected
-                          ? `✓ ${selectedCombo.label} · 可出牌`
-                          : `✗ ${selectedCombo.label} · 压不过桌面牌`}
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* 操作按钮条（横屏单行整合：左状态+理牌，右出牌+插牌，双手拇指超顺手！） */}
-          <div className="w-full flex flex-wrap items-center justify-between gap-1.5">
-            {/* 左侧：我的状态条 */}
-            <div
-              className={`flex items-center gap-1.5 ${
-                isCompactLandscape ? 'px-2 py-1 rounded-xl' : 'px-3 py-1.5 rounded-2xl'
-              } border ${
-                isMyTurn
-                  ? 'bg-amber-400/15 border-amber-400 animate-turn-glow'
-                  : 'bg-black/40 border-emerald-800/60'
-              }`}
-            >
-              <div className="w-6 h-6 rounded-full bg-amber-400/25 border border-amber-400/50 flex items-center justify-center text-amber-200 font-bold text-[11px]">
-                我
-              </div>
-              <div className="leading-tight">
-                <div className="text-[11px] font-bold text-white flex items-center gap-1">
-                  <span className="max-w-[72px] truncate">{me.name}</span>
-                  {me.finishOrder && (
-                    <span className="px-1 rounded bg-amber-400 text-slate-950 text-[9px]">
-                      第{me.finishOrder}名
-                    </span>
-                  )}
-                </div>
-                <div className="text-[10px] text-emerald-200/80 flex items-center gap-1.5">
-                  <span>余{me.cardCount}张</span>
-                  <span className="text-amber-300 font-bold">抓{me.roundPoints}分</span>
-                  <span className="hidden sm:inline text-emerald-300/70">
-                    总{me.totalScore >= 0 ? `+${me.totalScore}` : me.totalScore}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* 紧凑横屏时把理牌与插牌按钮直接融合到同一排中间，省出整整 40px 给手牌 */}
-            {isCompactLandscape && displayedHand.length > 0 && (
-              <div className="flex items-center gap-1 px-1.5 py-1 rounded-xl bg-black/35 border border-emerald-800/50">
+              <div className="flex items-center bg-[#04120e]/80 border border-emerald-400/25 rounded-full p-0.5">
                 {(
                   [
                     ['rank', '点数'],
@@ -831,20 +1009,22 @@ export const GameTable: React.FC<GameTableProps> = ({
                   <button
                     key={mode}
                     onClick={() => handleSwitchPresetSort(mode)}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer ${
+                    className={`px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold transition cursor-pointer ${
                       sortMode === mode
                         ? 'bg-amber-400 text-slate-950'
-                        : 'bg-white/5 text-emerald-200/80'
+                        : 'text-emerald-200/75 hover:text-white'
                     }`}
                   >
                     {label}
                   </button>
                 ))}
-                <span className="w-px h-3.5 bg-emerald-700/60 mx-0.5" />
+              </div>
+
+              <div className="flex items-center bg-[#04120e]/80 border border-emerald-400/25 rounded-full p-0.5">
                 <button
                   onClick={handleMoveLeft}
                   disabled={selectedIds.length === 0}
-                  className="px-1.5 py-0.5 rounded-md bg-white/8 disabled:opacity-30 text-amber-200 text-[10px] font-bold cursor-pointer"
+                  className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold text-amber-200 hover:bg-white/10 disabled:opacity-35 transition cursor-pointer"
                 >
                   置左
                 </button>
@@ -854,8 +1034,8 @@ export const GameTable: React.FC<GameTableProps> = ({
                     setInsertMode((v) => !v);
                   }}
                   disabled={selectedIds.length === 0}
-                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold cursor-pointer disabled:opacity-30 ${
-                    insertMode ? 'bg-amber-400 text-slate-950' : 'bg-white/8 text-amber-200'
+                  className={`px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold transition cursor-pointer disabled:opacity-35 ${
+                    insertMode ? 'bg-amber-400 text-slate-950' : 'text-amber-200 hover:bg-white/10'
                   }`}
                 >
                   {insertMode ? '取消' : '插牌'}
@@ -863,356 +1043,54 @@ export const GameTable: React.FC<GameTableProps> = ({
                 <button
                   onClick={handleLockGroup}
                   disabled={selectedIds.length < 2}
-                  className="px-1.5 py-0.5 rounded-md bg-emerald-500/25 disabled:opacity-30 text-emerald-100 text-[10px] font-bold cursor-pointer"
+                  className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold text-emerald-200 hover:bg-white/10 disabled:opacity-35 transition cursor-pointer"
                 >
                   成组
                 </button>
               </div>
-            )}
-
-            {/* 中/右：出牌主控制按钮（加大触控热区，手机大拇指极易点中） */}
-            {state.phase === 'PLAYING' && me.cardCount > 0 && (
-              <div className="flex items-center gap-2 mx-auto sm:mx-0">
-                <button
-                  onClick={onPass}
-                  disabled={!isMyTurn || !state.currentTrickCombo}
-                  className={`${
-                    isCompactLandscape
-                      ? 'min-w-[74px] px-5 py-2.5 text-sm'
-                      : 'min-w-[92px] px-6 py-2.5 text-sm sm:text-base'
-                  } rounded-xl bg-slate-700/95 hover:bg-slate-600 active:scale-95 disabled:opacity-35 border border-slate-400/70 text-white font-extrabold shadow transition cursor-pointer`}
-                >
-                  过 / 不要
-                </button>
-
-                <button
-                  onClick={handleHint}
-                  disabled={!isMyTurn || legalHints.length === 0}
-                  className={`${
-                    isCompactLandscape
-                      ? 'min-w-[66px] px-3.5 py-2.5 text-sm'
-                      : 'min-w-[78px] px-4 py-2.5 text-sm sm:text-base'
-                  } rounded-xl bg-emerald-700/90 hover:bg-emerald-600 active:scale-95 disabled:opacity-35 border border-emerald-400/50 text-white font-extrabold flex items-center justify-center gap-1 shadow transition cursor-pointer`}
-                >
-                  <Lightbulb className="w-4 h-4 text-amber-300 shrink-0" />
-                  <span>提示</span>
-                  {isMyTurn && legalHints.length > 0 && (
-                    <span className="text-[11px] opacity-85">({legalHints.length})</span>
-                  )}
-                </button>
-
-                {selectedIds.length > 0 && (
-                  <button
-                    onClick={() => setSelectedIds([])}
-                    className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-emerald-100 transition cursor-pointer"
-                    title="清空选牌"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                  </button>
-                )}
-
-                <button
-                  onClick={handlePlay}
-                  disabled={!canPlaySelected}
-                  className={`${
-                    isCompactLandscape
-                      ? 'min-w-[82px] px-5 py-2.5 text-sm'
-                      : 'min-w-[96px] px-6 py-2.5 text-sm sm:text-base'
-                  } rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:brightness-105 active:scale-95 disabled:opacity-35 text-slate-950 font-black flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/25 transition cursor-pointer`}
-                >
-                  <Send className="w-4 h-4 shrink-0" /> 出牌
-                </button>
-              </div>
-            )}
-
-            {/* 最右侧：快捷语聊 + 非紧凑横屏下的单双排切换 */}
-            <div className="flex items-center gap-1.5 relative">
-              {!isCompactLandscape && (
-                <button
-                  onClick={() => {
-                    soundFx.playSelect();
-                    setDualRow((v) => !v);
-                  }}
-                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                    dualRow
-                      ? 'bg-amber-400/20 border-amber-400/60 text-amber-200'
-                      : 'bg-black/40 hover:bg-black/60 border-emerald-700/60 text-emerald-100'
-                  }`}
-                  title="切换手机双排全览或单排手牌"
-                >
-                  {dualRow ? <Rows2 className="w-3.5 h-3.5" /> : <LayoutGrid className="w-3.5 h-3.5" />}
-                  <span>{dualRow ? '双排' : '单排'}</span>
-                </button>
-              )}
-
-              <button
-                onClick={() => setShowChatMenu((v) => !v)}
-                className={`${
-                  isCompactLandscape ? 'p-1.5' : 'p-2'
-                } rounded-xl bg-black/40 hover:bg-black/60 border border-emerald-700/60 text-emerald-100 transition cursor-pointer`}
-                title="快捷语聊"
-              >
-                <MessageSquare className="w-4 h-4 text-amber-300" />
-              </button>
-
-              {showChatMenu && (
-                <div className="absolute bottom-10 right-0 w-52 bg-[#0a2620] border border-amber-400/40 rounded-2xl shadow-2xl p-1.5 space-y-0.5 z-30 animate-float-in">
-                  {QUICK_CHATS.map((line) => (
-                    <button
-                      key={line}
-                      onClick={() => {
-                        onSendChat(line);
-                        setShowChatMenu(false);
-                      }}
-                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-emerald-100 hover:bg-amber-400/20 hover:text-amber-200 transition cursor-pointer"
-                    >
-                      {line}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* 桌面端 / 竖屏端独立理牌与自定义插牌工具条 */}
-          {!isCompactLandscape && displayedHand.length > 0 && (
-            <div className="w-full flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-2xl bg-black/35 border border-emerald-800/50">
-              <div className="flex items-center gap-1">
-                {(
-                  [
-                    ['rank', '点数'],
-                    ['combo', '510K'],
-                    ['suit', '花色'],
-                  ] as Array<['rank' | 'combo' | 'suit', string]>
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    onClick={() => handleSwitchPresetSort(mode)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
-                      sortMode === mode
-                        ? 'bg-amber-400 text-slate-950 shadow-sm'
-                        : 'bg-white/5 hover:bg-white/15 text-emerald-200/80'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-                {sortMode === 'custom' && (
-                  <span className="px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/20 border border-emerald-400/40 text-emerald-200">
-                    自定义
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={handleMoveLeft}
-                  disabled={selectedIds.length === 0}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/8 hover:bg-white/15 disabled:opacity-35 text-amber-200 text-[11px] font-bold transition cursor-pointer"
-                  title="把选中的牌一起移到最左边"
-                >
-                  <ArrowLeftToLine className="w-3 h-3" />
-                  置左
-                </button>
-
-                <button
-                  onClick={() => {
-                    soundFx.playSelect();
-                    setInsertMode((v) => !v);
-                  }}
-                  disabled={selectedIds.length === 0}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer disabled:opacity-35 ${
-                    insertMode
-                      ? 'bg-amber-400 text-slate-950 ring-2 ring-amber-200'
-                      : 'bg-white/8 hover:bg-white/15 text-amber-200'
-                  }`}
-                  title="把选中的牌插入到任意两张牌中间"
-                >
-                  <MoveHorizontal className="w-3 h-3" />
-                  {insertMode ? '取消插牌' : '插牌'}
-                </button>
-
-                <button
-                  onClick={handleLockGroup}
-                  disabled={selectedIds.length < 2}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 disabled:opacity-35 border border-emerald-400/35 text-emerald-100 text-[11px] font-bold transition cursor-pointer"
-                  title="把选中的 2 张以上牌锁成一组（点组标签可一键全选出牌）"
-                >
-                  <Layers className="w-3 h-3" />
-                  成组
-                </button>
-              </div>
-            </div>
+            </>
           )}
 
-          {/* 插牌模式指引条 */}
-          {insertMode && selectedIds.length > 0 && (
-            <div className="w-full px-3 py-1 rounded-xl bg-amber-400/20 border border-amber-400/60 text-amber-100 text-[11px] font-bold flex items-center justify-between gap-2 animate-float-in">
-              <span>
-                👇 点击任意 <b className="text-amber-300">▼</b> 空位，将选中的 {selectedIds.length} 张牌插入此处
-              </span>
-              <button
-                onClick={() => setInsertMode(false)}
-                className="px-2 py-0.5 rounded bg-black/40 text-amber-200 hover:text-white text-[10px] cursor-pointer"
-              >
-                取消
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* 手牌扇区（横屏宽幅单排自适应全览 / 竖屏双排全览 + 分组标签 + ▼ 插牌；顶部留足 pt-4 防选中抬牌裁切） */}
-        <div
-          className={`w-full ${
-            isCompactLandscape && !insertMode ? 'overflow-x-auto' : 'overflow-x-auto'
-          } pb-0.5`}
-        >
-          {displayedHand.length > 0 ? (
-            <div
-              className={`flex flex-col items-center ${
-                isCompactLandscape ? 'gap-1 pt-4 px-2' : 'gap-2 pt-4 px-1 sm:px-4'
-              }`}
+          {!isCompactLandscape && isMobile && (
+            <button
+              onClick={() => {
+                soundFx.playSelect();
+                setDualRow((v) => !v);
+              }}
+              className="p-1.5 rounded-full bg-[#04120e]/80 border border-emerald-400/25 text-emerald-100 cursor-pointer"
+              title="切换双排/单排"
             >
-              {handRows.map((rowSegments, rowIdx) => {
-                const rowFirstIndex = rowSegments[0]?.startIndex ?? 0;
-                const lastSeg = rowSegments[rowSegments.length - 1];
-                const rowEndIndex = lastSeg
-                  ? lastSeg.startIndex + lastSeg.cards.length
-                  : displayedHand.length;
-                const cardSize = isCompactLandscape
-                  ? 'landscape'
-                  : dualRow && handRows.length > 1
-                    ? 'md'
-                    : 'lg';
-                const overlapCls = insertMode
-                  ? 'gap-0.5'
-                  : isCompactLandscape
-                    ? displayedHand.length >= 16
-                      ? stageWidth < 760
-                        ? '-space-x-9'
-                        : '-space-x-8'
-                      : displayedHand.length >= 13
-                        ? '-space-x-7'
-                        : displayedHand.length >= 10
-                          ? '-space-x-6'
-                          : '-space-x-4'
-                    : dualRow && handRows.length > 1
-                      ? '-space-x-5 sm:-space-x-5'
-                      : '-space-x-6 sm:-space-x-7';
+              {dualRow ? <Rows2 className="w-3.5 h-3.5" /> : <LayoutGrid className="w-3.5 h-3.5" />}
+            </button>
+          )}
 
-                return (
-                  <div
-                    key={rowIdx}
-                    className={`flex items-end justify-center ${
-                      isCompactLandscape
-                        ? 'flex-nowrap gap-x-1.5 min-w-fit'
-                        : 'flex-wrap gap-y-2 gap-x-2 sm:gap-x-3 max-w-full'
-                    }`}
-                  >
-                    {/* 行首插牌槽位 */}
-                    {insertMode && (
-                      <InsertSlotButton
-                        onClick={() => handleInsertAtSlot(rowFirstIndex)}
-                        label="最左"
-                      />
-                    )}
+          <button
+            onClick={() => setShowChatMenu((v) => !v)}
+            className="px-3 py-1 rounded-full btn-gloss-green text-white text-[11px] font-black shadow active:scale-95 transition cursor-pointer"
+          >
+            聊天
+          </button>
 
-                    {rowSegments.map((seg, segIdx) => {
-                      const group = seg.group;
-                      const groupSelected =
-                        group !== null &&
-                        group.cardIds.every((id) => selectedIds.includes(id));
-
-                      return (
-                        <div
-                          key={group ? group.id : `ungrouped-${rowIdx}-${segIdx}`}
-                          className={`flex flex-col items-center shrink-0 ${
-                            group
-                              ? `px-1 pt-0.5 pb-0.5 rounded-xl border ${
-                                  group.bombTier >= 5
-                                    ? 'bg-amber-400/12 border-amber-400/45'
-                                    : group.bombTier >= 1
-                                      ? 'bg-emerald-500/12 border-emerald-400/35'
-                                      : 'bg-white/5 border-white/15'
-                                }`
-                              : ''
-                          }`}
-                        >
-                          {/* 分组顶部快捷全选标签 */}
-                          {group && (
-                            <div className="flex items-center gap-0.5 mb-0.5">
-                              <button
-                                type="button"
-                                onClick={() => handleSelectGroup(group)}
-                                className={`px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold transition cursor-pointer ${
-                                  groupSelected
-                                    ? 'bg-amber-400 text-slate-950 shadow'
-                                    : group.bombTier >= 5
-                                      ? 'bg-amber-500/25 text-amber-200 hover:bg-amber-400/40'
-                                      : 'bg-black/45 text-emerald-100 hover:bg-emerald-500/30'
-                                }`}
-                                title="点击一键选中/取消整组牌"
-                              >
-                                {group.label}
-                              </button>
-                              {group.isCustom && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDissolveCustomGroup(group.id)}
-                                  className="p-0.5 rounded-full bg-black/40 hover:bg-rose-500/40 text-emerald-200/80 hover:text-white transition cursor-pointer"
-                                  title="解除此分组"
-                                >
-                                  <X className="w-2.5 h-2.5" />
-                                </button>
-                              )}
-                            </div>
-                          )}
-
-                          {/* 段内卡牌 */}
-                          <div className={`flex items-end ${overlapCls}`}>
-                            {seg.cards.map((card, cardIdxInSeg) => {
-                              const globalIdx = seg.startIndex + cardIdxInSeg;
-                              return (
-                                <React.Fragment key={card.id}>
-                                  <PlayingCard
-                                    card={card}
-                                    size={cardSize}
-                                    selected={selectedIds.includes(card.id)}
-                                    onClick={() => toggleCard(card.id)}
-                                  />
-                                  {insertMode && globalIdx + 1 < rowEndIndex && (
-                                    <InsertSlotButton
-                                      onClick={() => handleInsertAtSlot(globalIdx + 1)}
-                                    />
-                                  )}
-                                </React.Fragment>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    })}
-
-                    {/* 行尾插牌槽位 */}
-                    {insertMode && (
-                      <InsertSlotButton
-                        onClick={() => handleInsertAtSlot(rowEndIndex)}
-                        label="最右"
-                      />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="text-xs sm:text-sm text-amber-300 font-bold py-4 text-center">
-              🎉 你的手牌已全部出完！等待队友或牌局结算...
+          {showChatMenu && (
+            <div className="absolute bottom-10 right-0 w-52 bg-[#08241d]/96 border border-amber-400/40 rounded-2xl shadow-2xl p-1.5 space-y-0.5 z-40 animate-float-in">
+              {QUICK_CHATS.map((line) => (
+                <button
+                  key={line}
+                  onClick={() => {
+                    onSendChat(line);
+                    setShowChatMenu(false);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-emerald-100 hover:bg-amber-400/20 hover:text-amber-200 transition cursor-pointer"
+                >
+                  {line}
+                </button>
+              ))}
             </div>
           )}
         </div>
-      </section>
+      </footer>
 
-      {/* ===== 结算弹窗 ===== */}
+      {/* ===== 欢乐斗地主风结算弹窗 ===== */}
       {state.phase === 'ROUND_END' && state.settlement && (
         <SettlementModal
           settlement={state.settlement}
@@ -1226,7 +1104,7 @@ export const GameTable: React.FC<GameTableProps> = ({
   );
 };
 
-// ===== 插牌空位按钮（手机防误触点击式插入） =====
+// ===== 插牌空位按钮 =====
 const InsertSlotButton: React.FC<{ onClick: () => void; label?: string }> = ({
   onClick,
   label,
@@ -1242,162 +1120,132 @@ const InsertSlotButton: React.FC<{ onClick: () => void; label?: string }> = ({
   </button>
 );
 
-// ===== 对手座位组件 =====
-interface OpponentPanelProps {
+// ===== 欢乐斗地主风固定坐标对手组件（不随底部手牌变化而移动） =====
+interface OpponentChipProps {
   player: PublicPlayerState;
   isActive: boolean;
   chatText?: string;
   position: 'top' | 'left' | 'right';
-  compact?: boolean;
 }
 
-const OpponentPanel: React.FC<OpponentPanelProps> = ({
+const OpponentChip: React.FC<OpponentChipProps> = ({
   player,
   isActive,
   chatText,
   position,
-  compact = false,
 }) => {
   const teamBadge =
     player.publicTeam === 'BLACK_ACE'
-      ? { text: '♠♣黑尖', cls: 'bg-amber-400/25 text-amber-200 border-amber-400/60' }
+      ? { text: '♠♣黑尖队', cls: 'bg-amber-400/25 text-amber-200 border-amber-300/60' }
       : player.publicTeam === 'ORDINARY'
-        ? { text: '平民队', cls: 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50' }
-        : { text: '?暗阵营', cls: 'bg-black/40 text-slate-300 border-slate-600/50' };
+        ? { text: '平民队', cls: 'bg-emerald-500/25 text-emerald-200 border-emerald-300/50' }
+        : { text: '?暗阵营', cls: 'bg-[#041410]/80 text-amber-200/80 border-amber-300/30' };
 
-  // 横屏顶家专用超紧凑单行样式，给中央牌桌和底部手牌留足空间
-  if (compact && position === 'top') {
-    return (
-      <div className="flex items-center gap-2 relative">
-        <div
-          className={`px-2.5 py-1 rounded-xl border backdrop-blur-sm flex items-center gap-2 transition-all ${
-            isActive
-              ? 'bg-amber-400/18 border-amber-400 animate-turn-glow'
-              : 'bg-black/40 border-emerald-800/70'
-          }`}
-        >
-          <span className="text-xs font-bold text-white max-w-[74px] truncate">{player.name}</span>
-          <span className="px-1.5 py-0.5 rounded bg-white/10 text-white text-[10px] font-bold">
-            {player.cardCount}张
-          </span>
-          <span className="text-[10px] text-amber-300 font-bold">{player.roundPoints}分</span>
-          <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${teamBadge.cls}`}>
-            {teamBadge.text}
-          </span>
-          {player.finishOrder ? (
-            <span className="text-[10px] font-bold text-amber-300">第{player.finishOrder}名</span>
-          ) : isActive ? (
-            <span className="text-[10px] font-bold text-amber-300 animate-pulse">出牌中</span>
-          ) : null}
-        </div>
-        {player.lastAction === 'PASS' && (
-          <span className="px-2 py-0.5 rounded-full bg-slate-900/80 border border-slate-600/60 text-[10px] font-bold text-slate-300">
-            过
-          </span>
-        )}
-        {player.lastAction === 'PLAY' && player.lastPlay && (
-          <div className="flex -space-x-3.5 opacity-90">
-            {player.lastPlay.cards.map((c) => (
-              <PlayingCard key={c.id} card={c} size="xs" />
-            ))}
-          </div>
-        )}
-        {chatText && (
-          <div className="px-2 py-0.5 rounded-lg bg-white text-slate-900 text-[10px] font-bold shadow max-w-[130px] truncate">
-            {chatText}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  return (
+  const avatar = (
     <div
-      className={`flex flex-col ${
-        position === 'right'
-          ? 'items-end'
-          : position === 'left'
-            ? 'items-start'
-            : 'items-center'
-      } gap-1 relative`}
+      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full p-0.5 shrink-0 ${
+        isActive
+          ? 'bg-gradient-to-b from-amber-200 to-amber-500 animate-turn-glow'
+          : 'bg-gradient-to-b from-emerald-200/75 to-emerald-600/60'
+      }`}
     >
-      {/* 快捷语聊气泡 */}
-      {chatText && (
-        <div className="px-2 py-0.5 rounded-xl bg-white text-slate-900 text-[10px] font-bold shadow-lg max-w-[135px] animate-float-in">
-          {chatText}
+      <div className="w-full h-full rounded-full bg-[#0b2e26] flex items-center justify-center text-emerald-100">
+        {player.isAI ? <Bot className="w-4 h-4 text-cyan-300" /> : <User className="w-4 h-4 text-amber-200" />}
+      </div>
+    </div>
+  );
+
+  const cardCounter = (
+    <div
+      className="w-6 h-8 rounded-md bg-gradient-to-b from-emerald-500 to-emerald-800 border border-amber-200/60 shadow flex items-center justify-center text-[11px] font-black text-white shrink-0"
+      title={`剩余 ${player.cardCount} 张`}
+    >
+      {player.cardCount}
+    </div>
+  );
+
+  const actionIndicator = (
+    <div className="flex items-center gap-1.5 shrink-0">
+      {isActive && (
+        <div className="w-7 h-7 rounded-full bg-gradient-to-b from-amber-300 to-orange-500 border-2 border-amber-100 shadow flex items-center justify-center text-slate-950 animate-pulse">
+          <Clock className="w-3.5 h-3.5" />
         </div>
       )}
-
-      {/* 玩家信息卡片 */}
-      <div
-        className={`${
-          compact ? 'px-2 py-1.5 rounded-xl min-w-[114px]' : 'px-2.5 py-2 rounded-2xl min-w-[106px] sm:min-w-[148px]'
-        } border backdrop-blur-sm transition-all ${
-          isActive
-            ? 'bg-amber-400/18 border-amber-400 animate-turn-glow'
-            : 'bg-black/38 border-emerald-800/70'
-        }`}
-      >
-        <div className="flex items-center gap-1.5">
-          <div
-            className={`${
-              compact ? 'w-6 h-6' : 'w-7 h-7 sm:w-8 sm:h-8'
-            } rounded-full flex items-center justify-center shrink-0 border ${
-              player.isAI
-                ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-300'
-                : 'bg-amber-400/20 border-amber-400/50 text-amber-200'
-            }`}
-          >
-            {player.isAI ? <Bot className="w-3.5 h-3.5" /> : <User className="w-3.5 h-3.5" />}
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <div className="text-[11px] sm:text-xs font-bold text-white truncate flex items-center gap-1">
-              <span>{player.name}</span>
-              {!player.connected && !player.isAI && (
-                <span className="text-[9px] text-rose-400">(离)</span>
-              )}
-            </div>
-            <div className="flex items-center gap-1 mt-0.5 text-[10px]">
-              <span className="px-1 py-0.5 rounded bg-white/10 text-white font-bold">
-                {player.cardCount}张
-              </span>
-              <span className="text-amber-300 font-bold">{player.roundPoints}分</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-1 flex items-center justify-between gap-1">
-          <span className={`px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-bold border ${teamBadge.cls}`}>
-            {teamBadge.text}
-          </span>
-          {player.finishOrder ? (
-            <span className="text-[10px] font-bold text-amber-300">第{player.finishOrder}名</span>
-          ) : isActive ? (
-            <span className="text-[10px] font-bold text-amber-300 animate-pulse">
-              {player.isAI ? '思考' : '出牌'}
-            </span>
-          ) : (
-            <span className="text-[10px] text-emerald-300/60">
-              总{player.totalScore >= 0 ? `+${player.totalScore}` : player.totalScore}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* 该玩家本轮最近动作（过 / 出的小牌预览） */}
       {player.lastAction === 'PASS' && (
-        <span className="px-2 py-0.5 rounded-full bg-slate-900/80 border border-slate-600/60 text-[10px] font-bold text-slate-300">
-          过 / 不要
+        <span className="px-2.5 py-1 rounded-full bg-white/95 text-slate-800 text-[11px] font-extrabold shadow">
+          不出
         </span>
       )}
       {player.lastAction === 'PLAY' && player.lastPlay && (
-        <div className="flex -space-x-3 opacity-90">
+        <div className="flex -space-x-3.5 opacity-95">
           {player.lastPlay.cards.map((c) => (
             <PlayingCard key={c.id} card={c} size="xs" />
           ))}
         </div>
       )}
+      {player.finishOrder && (
+        <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black shadow">
+          第{player.finishOrder}名
+        </span>
+      )}
+    </div>
+  );
+
+  const infoBlock = (
+    <div className={`min-w-0 ${position === 'right' ? 'text-right' : 'text-left'}`}>
+      <div className="text-xs font-bold text-white truncate max-w-[74px] sm:max-w-[92px]">
+        {player.name}
+        {!player.connected && !player.isAI && (
+          <span className="text-[9px] text-rose-300 ml-0.5">(离)</span>
+        )}
+      </div>
+      <div
+        className={`flex items-center gap-1 mt-0.5 ${
+          position === 'right' ? 'justify-end' : 'justify-start'
+        }`}
+      >
+        <span className="text-[10px] font-extrabold text-amber-300">{player.roundPoints}分</span>
+        <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${teamBadge.cls}`}>
+          {teamBadge.text}
+        </span>
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      className={`flex items-center gap-2 relative ${
+        position === 'right' ? 'flex-row-reverse' : 'flex-row'
+      }`}
+    >
+      {/* 快捷语聊气泡 */}
+      {chatText && (
+        <div
+          className={`absolute ${
+            position === 'top'
+              ? 'top-full mt-1 left-1/2 -translate-x-1/2'
+              : position === 'left'
+                ? '-top-7 left-0'
+                : '-top-7 right-0'
+          } px-2.5 py-0.5 rounded-full bg-white text-slate-900 text-[11px] font-bold shadow-lg whitespace-nowrap z-40 animate-float-in`}
+        >
+          {chatText}
+        </div>
+      )}
+
+      {/* 玩家半透明胶囊主体 */}
+      <div
+        className={`flex items-center gap-2 px-2 py-1 rounded-full bg-[#061c17]/80 border backdrop-blur-sm shadow-lg ${
+          isActive ? 'border-amber-300/80' : 'border-emerald-400/25'
+        } ${position === 'right' ? 'flex-row-reverse' : 'flex-row'}`}
+      >
+        {avatar}
+        {infoBlock}
+        {cardCounter}
+      </div>
+
+      {/* 向牌桌内侧展开的动作标识（不出 / 思考闹钟 / 出的小牌） */}
+      {actionIndicator}
     </div>
   );
 };

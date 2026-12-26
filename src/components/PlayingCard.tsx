@@ -19,11 +19,11 @@ interface PlayingCardProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<PlayingCardProps['size']>, string> = {
-  xs: 'w-9 h-13 text-[10px] rounded-md',
+  xs: 'w-9 h-[52px] text-[10px] rounded-md',
   sm: 'w-12 h-[68px] text-xs rounded-lg',
-  md: 'w-[56px] h-[82px] sm:w-[74px] sm:h-[106px] text-xs sm:text-sm rounded-xl',
-  landscape: 'w-[70px] h-[102px] sm:w-[78px] sm:h-[112px] text-[15px] sm:text-base rounded-xl',
-  lg: 'w-[68px] h-[98px] sm:w-[82px] sm:h-[118px] text-sm sm:text-base rounded-xl',
+  md: 'w-[58px] h-[84px] sm:w-[74px] sm:h-[106px] text-xs sm:text-sm rounded-xl',
+  landscape: 'w-[68px] h-[98px] sm:w-[76px] sm:h-[110px] text-[16px] sm:text-lg rounded-xl',
+  lg: 'w-[70px] h-[102px] sm:w-[84px] sm:h-[120px] text-base sm:text-lg rounded-xl',
 };
 
 export const PlayingCard: React.FC<PlayingCardProps> = ({
@@ -121,17 +121,17 @@ export const PlayingCard: React.FC<PlayingCardProps> = ({
         )}
       </div>
 
-      {/* 5/10/K 分牌角标 */}
+      {/* 5/10/K 分牌角标（右下角暖金徽章，不挡左上角花色点数） */}
       {points > 0 && size !== 'xs' && (
-        <span className="absolute top-1 right-1 px-1 py-0.5 rounded-full bg-amber-500 text-slate-950 font-extrabold text-[9px] leading-tight shadow-sm">
+        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950 font-black text-[9px] leading-none shadow-sm border border-amber-100/70">
           {points}分
         </span>
       )}
 
-      {/* 右下角倒置小标（大尺寸显示） */}
-      {(size === 'md' || size === 'landscape' || size === 'lg') && (
+      {/* 右下角倒置小标（非分牌且大尺寸显示） */}
+      {points === 0 && (size === 'md' || size === 'landscape' || size === 'lg') && (
         <div
-          className={`leading-none font-bold flex flex-col items-center w-fit self-end rotate-180 opacity-75 text-[0.78em] ${textColor}`}
+          className={`leading-none font-bold flex flex-col items-center w-fit self-end rotate-180 opacity-70 text-[0.75em] ${textColor}`}
         >
           <span>{rankText}</span>
         </div>
